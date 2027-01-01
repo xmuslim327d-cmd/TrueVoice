@@ -19,7 +19,7 @@ const jobPath = (id: string) => `jobs/${id}.json`;
 export async function saveJob(job: TrueVoiceJob) {
   await put(jobPath(job.id), JSON.stringify(job), {
     access: "private", addRandomSuffix: false, allowOverwrite: true,
-    contentType: "application/json", cacheControlMaxAge: 0,
+    contentType: "application/json",
   });
 }
 
