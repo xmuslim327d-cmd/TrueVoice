@@ -12,7 +12,8 @@ Implemented:
 - Mobile-responsive Next.js studio dashboard.
 - Audio file selection for WAV, MP3, FLAC, M4A, OGG, and AAC.
 - Model name, sample-rate, version, epoch, and batch-size controls.
-- Client-side training summary and export placeholders.
+- Client-side training summary and a single-ZIP export placeholder.
+- Worker-side ZIP packaging utility and unit tests for the expected `.pth`, `.index`, and `README.txt` bundle.
 - Health endpoint that reports whether GPU and object storage credentials are configured.
 - Worker architecture and RVC CLI implementation notes.
 
@@ -20,10 +21,10 @@ Not implemented yet:
 - Uploading datasets to persistent object storage.
 - RunPod Serverless job submission and status polling.
 - A verified end-to-end RVC CLI training pipeline.
-- Persistent job history and model downloads.
+- Persistent job history and delivery of ZIP model downloads to the browser.
 - Authentication or access control.
 
-The interface currently keeps selected audio files in the browser only. It does **not** upload them or start model training. The Start Training button remains disabled until the GPU worker and storage are configured.
+The interface currently keeps selected audio files in the browser only. It does **not** upload them or start model training. The Start Training button remains disabled until the GPU worker and storage are configured. The worker can package verified training outputs into a ZIP, but delivery of that ZIP to the browser is not implemented yet.
 
 ## Architecture
 
