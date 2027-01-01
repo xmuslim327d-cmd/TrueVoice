@@ -24,3 +24,5 @@
 @media(max-width:480px){.file-actions{gap:3px}.preprocess-button{padding:0 6px;font-size:8px}.file-meta strong{max-width:130px}}
 
 .preprocess-results small{font-size:9px;color:#8fc8d0;line-height:1.5;overflow-wrap:anywhere}
+
+.vad-result{color:#8bdce8!important;border-top:1px solid #203944;padding-top:7px;margin-top:2px}
