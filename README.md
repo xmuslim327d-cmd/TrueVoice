@@ -55,7 +55,7 @@ Selected audio is held in the page's in-memory state and is not uploaded by this
 The Studio dataset list now includes **Prepare WAV** for each selected recording. Processing runs in the browser and does not upload audio.
 
 - Reads supported audio through the browser's media decoder; actual codec support depends on the browser.
-- Enforces a 5-minute per-file duration limit and a decoded-memory guard for mobile devices.
+- Enforces a 3-minute per-file duration limit and a decoded-memory guard for mobile devices.
 - Downmixes multi-channel audio to mono.
 - Resamples to the sample rate selected in Studio (16–48 kHz supported by the utility).
 - Exports mono, 16-bit PCM WAV for download.
