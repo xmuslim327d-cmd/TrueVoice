@@ -25,7 +25,7 @@ RUN python -m pip install --break-system-packages torch==2.7.1+cu128 torchaudio=
 RUN python -m pip install --break-system-packages -r requirments_cu128_py312.txt
 RUN python -m pip install --break-system-packages -r /opt/truevoice/worker-requirements.txt
 
-RUN mkdir -p assets logs /opt/truevoice/worker
+RUN mkdir -p assets/weights assets/indices assets/pretrained assets/pretrained_v2 assets/hubert_base logs /opt/truevoice/worker
 RUN python -m pip install --break-system-packages --upgrade huggingface_hub
 RUN hf download lj1995/VoiceConversionWebUI --revision main \
     --include "hubert_base/*" "pretrained/*" "pretrained_v2/*" --local-dir assets
