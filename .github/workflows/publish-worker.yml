@@ -1,5 +1,9 @@
 name: Build and publish TrueVoice GPU worker
 
+concurrency:
+  group: truevoice-worker-image
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
