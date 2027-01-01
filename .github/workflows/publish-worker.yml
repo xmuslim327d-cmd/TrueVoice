@@ -18,6 +18,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate worker Python and packaging tests
+        run: |
+          python -m py_compile worker/handler.py worker/train_job.py worker/package_model.py
+          python -m unittest discover -s worker -p "test_*.py"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Log in to GitHub Container Registry
