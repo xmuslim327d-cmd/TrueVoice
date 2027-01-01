@@ -5,6 +5,7 @@ export type TrueVoiceJob = {
   runpodJobId: string;
   modelName: string;
   zipPathname: string;
+  progressPathname: string;
   status: string;
   stage: string;
   progress: number;
@@ -24,8 +25,9 @@ export async function saveJob(job: TrueVoiceJob) {
 
 export async function loadJob(id: string): Promise<TrueVoiceJob | null> {
   if (!/^[a-f0-9-]{36}$/i.test(id)) return null;
-  const result = await get(jobPath(id), { access: "private", useCache: false });
-  if (!result || result.statusCode !== 200) return null;
-  try { return JSON.parse(await new Response(result.stream).text()) as TrueVoiceJob; }
-  catch { return null; }
+  try {
+    const result = await get(jobPath(id), { access: "private", useCache: false });
+    if (!result || result.statusCode !== 200) return null;
+    return JSON.parse(await new Response(result.stream).text()) as TrueVoiceJob;
+  } catch { return null; }
 }
