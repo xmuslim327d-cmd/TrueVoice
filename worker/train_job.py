@@ -23,6 +23,12 @@ ALLOWED = {".wav", ".mp3", ".flac", ".m4a", ".ogg", ".aac"}
 
 def report(job: dict, stage: str, progress: int, message: str = "") -> None:
     print(f"TRUEVOICE_PROGRESS={progress} STAGE={stage} {message}", flush=True)
+    callback = job.get("_progressCallback")
+    if callable(callback):
+        try:
+            callback(stage, progress, message)
+        except Exception as error:
+            print(f"Worker progress callback failed: {error}", flush=True)
     url = job.get("progressUploadUrl")
     if url:
         try:
