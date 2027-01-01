@@ -26,7 +26,7 @@ Not completed or not verified yet:
 ## Architecture
 
 - **Frontend:** Next.js, hosted on Vercel.
-- **GPU compute:** RunPod Serverless queue-based worker, configured to scale to zero.
+- **GPU compute:** Separate worker process; no compute provider is currently connected.
 - **Storage:** Private Vercel Blob for datasets, job state, progress, and downloadable ZIP exports. Dataset uploads expire after one day.
 - **Training engine:** Upstream RVC CLI, initially.
 - **Authentication:** intentionally postponed until after the first working training flow.
@@ -45,7 +45,7 @@ Open http://localhost:3000.
 
 ## Environment variables
 
-See `.env.example`. Do not commit real API keys or storage credentials.
+See `.env.example`. Do not commit real API keys or storage credentials. Do not configure a compute service unless its terms permit the account operator to use it.
 
 ## Privacy warning
 
