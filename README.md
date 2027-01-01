@@ -18,13 +18,12 @@ Implemented:
 - Worker architecture and RVC CLI implementation notes.
 
 Not implemented yet:
-- Uploading datasets to private Vercel Blob storage (temporary dataset objects expire after one day).
 - RunPod Serverless job submission and status polling.
 - A verified end-to-end RVC CLI training pipeline.
 - Persistent job history and delivery of ZIP model downloads to the browser.
 - Authentication or access control.
 
-The interface uploads selected audio files directly to private Vercel Blob storage and enforces a 120 MiB maximum for each file. It does **not** start model training yet. The Start Training button remains disabled until the GPU worker and storage are configured. The worker can package verified training outputs into a ZIP, but delivery of that ZIP to the browser is not implemented yet.
+The interface uploads selected audio files directly to private Vercel Blob storage and enforces a 120 MiB maximum for each file. It does **not** start model training yet. The Start Training button remains disabled until RunPod credentials are set and `RUNPOD_WORKER_READY=true` is set after the worker has been deployed and verified. The worker can package verified training outputs into a ZIP, but delivery of that ZIP to the browser is not implemented yet.
 
 ## Architecture
 
