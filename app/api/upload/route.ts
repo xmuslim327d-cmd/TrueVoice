@@ -5,7 +5,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_FILE_BYTES = 120 * 1024 * 1024;
-const ALLOWED_FILE = /^datasets\\/[a-zA-Z0-9-]+\\/[a-zA-Z0-9._-]+\\.(wav|mp3|flac|m4a|ogg|aac)$/i;
+const ALLOWED_EXTENSIONS = new Set(["wav", "mp3", "flac", "m4a", "ogg", "aac"]);
+
+function isAllowedDatasetPath(pathname: string) {
+  const parts = pathname.split("/");
+  if (parts.length !== 3 || parts[0] !== "datasets") return false;
+  if (!/^[a-zA-Z0-9-]+$/.test(parts[1])) return false;
+  if (!/^[a-zA-Z0-9._-]+$/.test(parts[2])) return false;
+  const extension = parts[2].split(".").pop()?.toLowerCase();
+  return Boolean(extension && ALLOWED_EXTENSIONS.has(extension));
+}
 
 export async function POST(request: Request) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
@@ -18,7 +27,7 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
-        if (!ALLOWED_FILE.test(pathname)) {
+        if (!isAllowedDatasetPath(pathname)) {
           throw new Error("Only supported audio files can be uploaded.");
         }
 
