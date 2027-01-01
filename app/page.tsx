@@ -12,6 +12,7 @@ import {
 type AudioFile = { id: string; file: File; pathname?: string; status: "uploading" | "uploaded" | "failed" };
 const MAX_FILE_BYTES = 120 * 1000 * 1000;
 type Health = { gpuConfigured: boolean; storageConfigured: boolean; trainingReady: boolean };
+type TrainingJob = { jobId: string; status: string; stage: string; progress: number; error?: string | null; downloadReady?: boolean };
 
 const formatBytes = (bytes: number) => {
   if (!bytes) return "0 B";
@@ -30,11 +31,26 @@ export default function Home() {
   const [health, setHealth] = useState<Health | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [notice, setNotice] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
+  const [job, setJob] = useState<TrainingJob | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetch("/api/health").then(r => r.json()).then(setHealth).catch(() => setHealth(null));
   }, []);
+
+  useEffect(() => {
+    if (!job || ["COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT"].includes(job.status)) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const response = await fetch(`/api/train/${job.jobId}`, { cache: "no-store" });
+        const data = await response.json();
+        if (response.ok) setJob(data);
+        else setNotice(data.error || "Could not refresh training status.");
+      } catch { setNotice("Connection lost while checking training status."); }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [job?.jobId, job?.status]);
 
   const totalBytes = useMemo(() => files.reduce((sum, item) => sum + item.file.size, 0), [files]);
   const addFiles = (incoming: FileList | File[]) => {
@@ -69,11 +85,31 @@ export default function Home() {
 
   const removeFile = (id: string) => setFiles(current => current.filter(item => item.id !== id));
 
-  const startTraining = () => {
-    setNotice("Training is not connected yet. Private audio uploads are enabled. Real training still requires a configured GPU worker.");
+  const startTraining = async () => {
+    if (!consentAccepted) { setNotice("Confirm that every speaker has agreed to this training."); return; }
+    if (files.some(item => item.status !== "uploaded" || !item.pathname)) { setNotice("Wait until every audio file has finished uploading."); return; }
+    setNotice("Submitting your training job…");
+    try {
+      const response = await fetch("/api/train", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          modelName, epochs, batchSize, sampleRate: sampleRate.replace("Hz", ""), version,
+          datasets: files.map(item => item.pathname), consentConfirmed: true,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not start training.");
+      setJob({ jobId: data.jobId, status: data.status, stage: data.stage, progress: 0 });
+      setNotice("Training job submitted. The GPU worker will start when available.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not submit training job.");
+    }
   };
 
   const ready = Boolean(health?.trainingReady);
+  const uploadsReady = files.length > 0 && files.every(item => item.status === "uploaded" && Boolean(item.pathname));
+  const terminalJob = Boolean(job && ["COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT"].includes(job.status));
 
   return (
     <main className="app-shell">
@@ -122,8 +158,8 @@ export default function Home() {
 
           <div className="notice-bar">
             <Info size={17}/>
-            <div><strong>Training backend not connected</strong><span>Audio uploads are stored privately. GPU worker configuration is still required before real training can start.</span></div>
-            <span className="notice-tag">SETUP REQUIRED</span>
+            <div><strong>{ready ? "Training backend connected" : "GPU worker setup required"}</strong><span>{ready ? "Your dataset can be sent to the on-demand RVC training worker." : "Private uploads are ready. Connect the RunPod API key and endpoint to enable GPU training."}</span></div>
+            <span className="notice-tag">{ready ? "READY" : "SETUP REQUIRED"}</span>
           </div>
 
           <div className="studio-grid">
@@ -184,17 +220,17 @@ export default function Home() {
                 <div className="summary-line"><span>Compute</span><strong className="cyan-text">On-demand GPU</strong></div>
                 <div className="summary-divider"/>
                 <div className="cost-note"><Zap size={15}/><span>GPU compute starts only when a job is submitted. Actual usage is billed by the compute provider.</span></div>
-                <button className="start-button" disabled={!files.length || !modelName.trim() || !ready} onClick={startTraining}> <AudioLines size={17}/> Start training <ArrowUpRight size={16}/></button>
-                <div className="button-hint">{ready ? "Ready to submit a training job" : "Upload complete · GPU training worker still required"}</div>
+                <button className="start-button" disabled={!uploadsReady || !modelName.trim() || !ready || !consentAccepted || Boolean(job && !terminalJob)} onClick={startTraining}> <AudioLines size={17}/> Start training <ArrowUpRight size={16}/></button>
+                <div className="button-hint">{!ready ? "Connect the GPU worker to start" : !uploadsReady ? "Wait for all uploads to finish" : !consentAccepted ? "Confirm speaker permission first" : job && !terminalJob ? "A training job is already running" : "Ready to submit a training job"}</div>
               </section>
 
-              <section className="panel export-panel" id="models">
+              {job && <section className="panel export-panel" id="jobs">\n                <div className="export-title"><div className="export-icon"><Activity size={17}/></div><div><h3>Training job</h3><p>{job.stage || job.status}</p></div><span className="pending-label">{job.status}</span></div>\n                <div className="summary-line"><span>Progress</span><strong>{job.progress || 0}%</strong></div>\n                <div className="gpu-meter"><span style={{width: `${job.progress || 0}%`}}/></div>\n                {job.error && <p className="export-note">{job.error}</p>}\n                {job.downloadReady && <a className="start-button" href={`/api/models/download/${job.jobId}`}> <ArrowDownToLine size={17}/> Download model ZIP <ArrowUpRight size={16}/></a>}\n                {terminalJob && job.status !== "COMPLETED" && <button className="text-button" onClick={() => setJob(null)}>Dismiss job</button>}\n              </section>}\n\n              <section className="panel export-panel" id="models">
                 <div className="export-title"><div className="export-icon"><ArrowDownToLine size={17}/></div><div><h3>Model exports</h3><p>Files generated after successful training.</p></div></div>
                 <div className="export-file"><div className="export-file-icon">ZIP</div><div><strong>Complete model bundle</strong><span>model.pth · model.index · README.txt</span></div><span className="pending-label">PENDING</span></div>
-                <p className="export-note">One ZIP download is planned after training. GPU job execution and final model delivery are not connected yet.</p>
+                <p className="export-note">The completed training job provides one private ZIP download containing the checkpoint, retrieval index and README.</p>
               </section>
 
-              <section className="privacy-card"><ShieldCheck size={18}/><div><strong>Consent-first training</strong><p>Only upload your own recordings or audio from speakers who have explicitly agreed to this use.</p></div></section>
+              <section className="privacy-card"><ShieldCheck size={18}/><div><strong>Consent-first training</strong><p>Only upload your own recordings or audio from speakers who have explicitly agreed to this use. Do not use the model to impersonate someone or mislead listeners.</p><label className="consent-check"><input type="checkbox" checked={consentAccepted} onChange={e => setConsentAccepted(e.target.checked)}/> I confirm I have permission to train on every voice in this dataset.</label></div></section>
             </div>
           </div>
 
