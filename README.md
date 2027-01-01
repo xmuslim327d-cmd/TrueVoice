@@ -10,7 +10,7 @@ TrueVoice is a private-workspace voice-model training web app for the owner and 
 
 Implemented:
 - Mobile-responsive Next.js studio dashboard.
-- Private direct-to-Blob audio uploads for WAV, MP3, FLAC, M4A, OGG, and AAC, with a hard 120 MiB per-file limit and multipart transfer.
+- Private direct-to-Blob audio uploads for WAV, MP3, FLAC, M4A, OGG, and AAC, with a hard 120 MB (120,000,000 bytes) per-file limit and multipart transfer.
 - Model name, sample-rate, version, epoch, and batch-size controls.
 - Client-side training summary and a single-ZIP export placeholder.
 - Worker-side ZIP packaging utility and unit tests for the expected `.pth`, `.index`, and `README.txt` bundle.
@@ -23,7 +23,7 @@ Not implemented yet:
 - Persistent job history and delivery of ZIP model downloads to the browser.
 - Authentication or access control.
 
-The interface uploads selected audio files directly to private Vercel Blob storage and enforces a 120 MiB maximum for each file. It does **not** start model training yet. The Start Training button remains disabled until RunPod credentials are set and `RUNPOD_WORKER_READY=true` is set after the worker has been deployed and verified. The worker can package verified training outputs into a ZIP, but delivery of that ZIP to the browser is not implemented yet.
+The interface uploads selected audio files directly to private Vercel Blob storage and enforces a 120 MB (120,000,000 bytes) maximum for each file. It does **not** start model training yet. The Start Training button remains disabled until the RunPod worker, job submission, status polling, and model-export delivery are implemented and verified. The worker can package verified training outputs into a ZIP, but delivery of that ZIP to the browser is not implemented yet.
 
 ## Architecture
 
