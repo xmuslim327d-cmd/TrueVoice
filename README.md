@@ -6,16 +6,16 @@ TrueVoice is a private-workspace voice-model training web app for the owner and 
 
 ## Current status
 
-**Web interface foundation committed. Not production-ready.**
+**End-to-end application and worker code committed. External GPU endpoint setup and a real training test are still required.**
 
 Implemented:
 - Mobile-responsive Next.js studio dashboard.
 - Private direct-to-Blob audio uploads for WAV, MP3, FLAC, M4A, OGG, and AAC, with a hard 120 MB (120,000,000 bytes) per-file limit and multipart transfer.
 - Model name, sample-rate, version, epoch, and batch-size controls.
-- Client-side training summary and a single-ZIP export placeholder.
-- Worker-side ZIP packaging utility and unit tests for the expected `.pth`, `.index`, and `README.txt` bundle.
+- Training job submission, RunPod status polling, live worker-stage progress, and private ZIP download route.
+- A CUDA RVC Serverless worker that preprocesses audio, extracts pitch and HuBERT features, trains the model, builds the retrieval index, packages the model, and uploads the ZIP.
 - Health endpoint that reports whether GPU and object storage credentials are configured.
-- Worker architecture and RVC CLI implementation notes.
+- GitHub Actions workflow to build and publish the GPU worker container to GHCR.
 
 Not implemented yet:
 - RunPod Serverless job submission and status polling.
@@ -23,13 +23,13 @@ Not implemented yet:
 - Persistent job history and delivery of ZIP model downloads to the browser.
 - Authentication or access control.
 
-The interface uploads selected audio files directly to private Vercel Blob storage and enforces a 120 MB (120,000,000 bytes) maximum for each file. It does **not** start model training yet. The Start Training button remains disabled until the RunPod worker, job submission, status polling, and model-export delivery are implemented and verified. The worker can package verified training outputs into a ZIP, but delivery of that ZIP to the browser is not implemented yet.
+The application now contains the full code path: browser upload to private Blob, RunPod job submission, worker progress uploads, RunPod status polling, and a signed private ZIP download. Training is enabled only when RUNPOD_API_KEY and RUNPOD_ENDPOINT_ID are configured. The first real GPU run remains unverified until the worker image is built and the RunPod endpoint is created.
 
 ## Architecture
 
 - **Frontend:** Next.js, hosted on Vercel.
 - **GPU compute:** RunPod Serverless queue-based worker, configured to scale to zero.
-- **Storage:** Private Vercel Blob for temporary datasets; model artifact delivery still needs worker-side upload integration.
+- **Storage:** Private Vercel Blob for datasets, job state, progress, and downloadable ZIP exports. Dataset uploads expire after one day.
 - **Training engine:** Upstream RVC CLI, initially.
 - **Authentication:** intentionally postponed until after the first working training flow.
 
