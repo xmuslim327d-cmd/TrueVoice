@@ -8,8 +8,8 @@ export type AudioPreprocessResult = {
   rms: number;
 };
 
-const MAX_DURATION_SECONDS = 5 * 60;
-const MAX_DECODED_SAMPLES = 30_000_000;
+const MAX_DURATION_SECONDS = 3 * 60;
+const MAX_DECODED_SAMPLES = 22_000_000;
 
 function readDuration(file: File): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -57,12 +57,8 @@ function encodeMonoPcm16(samples: Float32Array, sampleRate: number): Blob {
   writeText(36, "data");
   view.setUint32(40, dataSize, true);
 
-  let peak = 0;
-  let sumSquares = 0;
   for (let i = 0; i < samples.length; i++) {
     const sample = Math.max(-1, Math.min(1, samples[i]));
-    peak = Math.max(peak, Math.abs(sample));
-    sumSquares += sample * sample;
     const pcm = sample < 0 ? sample * 0x8000 : sample * 0x7fff;
     view.setInt16(44 + i * 2, pcm, true);
   }
@@ -78,7 +74,7 @@ export async function preprocessAudioFile(file: File, targetSampleRate: number):
   const duration = await readDuration(file);
   if (!Number.isFinite(duration) || duration <= 0) throw new Error("The audio duration could not be determined.");
   if (duration > MAX_DURATION_SECONDS) {
-    throw new Error("For mobile safety, process files up to 5 minutes each. Split longer recordings into shorter clips first.");
+    throw new Error("For mobile safety, process files up to 3 minutes each. Split longer recordings into shorter clips first.");
   }
 
   const AudioContextConstructor = window.AudioContext;
@@ -86,7 +82,6 @@ export async function preprocessAudioFile(file: File, targetSampleRate: number):
 
   const decodeContext = new AudioContextConstructor();
   try {
-    await decodeContext.resume();
     const decoded = await decodeContext.decodeAudioData(await file.arrayBuffer());
     const sourceChannels = decoded.numberOfChannels;
     const sourceSampleRate = decoded.sampleRate;
