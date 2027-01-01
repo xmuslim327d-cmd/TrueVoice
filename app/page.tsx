@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { upload } from "@vercel/blob/client";
 import {
   Activity, AudioLines, ArrowDownToLine, ArrowUpRight, Check, ChevronDown,
   CircleHelp, Clock3, Cloud, Cpu, FileAudio, FileCheck2, FolderOpen,
@@ -8,7 +9,8 @@ import {
   Settings2, ShieldCheck, Sparkles, Trash2, UploadCloud, X, Zap
 } from "lucide-react";
 
-type AudioFile = { id: string; file: File };
+type AudioFile = { id: string; file: File; pathname?: string; status: "uploading" | "uploaded" | "failed" };
+const MAX_FILE_BYTES = 120 * 1024 * 1024;
 type Health = { gpuConfigured: boolean; storageConfigured: boolean; trainingReady: boolean };
 
 const formatBytes = (bytes: number) => {
@@ -36,21 +38,39 @@ export default function Home() {
 
   const totalBytes = useMemo(() => files.reduce((sum, item) => sum + item.file.size, 0), [files]);
   const addFiles = (incoming: FileList | File[]) => {
-    const accepted = Array.from(incoming).filter(file =>
-      /\.(wav|mp3|flac|m4a|ogg|aac)$/i.test(file.name)
-    );
-    const rejected = incoming.length - accepted.length;
-    setFiles(current => [
-      ...current,
-      ...accepted.map(file => ({ id: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`, file }))
-    ]);
-    setNotice(rejected ? `${rejected} unsupported file(s) skipped. Use WAV, MP3, FLAC, M4A, OGG or AAC.` : "");
+    const selected = Array.from(incoming);
+    const supported = selected.filter(file => /\\.(wav|mp3|flac|m4a|ogg|aac)$/i.test(file.name));
+    const tooLarge = supported.filter(file => file.size > MAX_FILE_BYTES);
+    const accepted = supported.filter(file => file.size <= MAX_FILE_BYTES);
+    const unsupported = selected.length - supported.length;
+
+    for (const file of accepted) {
+      const id = `${crypto.randomUUID()}-${file.name}`;
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100);
+      setFiles(current => [...current, { id, file, status: "uploading" }]);
+      upload(`datasets/${crypto.randomUUID()}/${safeName}`, file, {
+        access: "private",
+        handleUploadUrl: "/api/upload",
+        multipart: true,
+      }).then(blob => {
+        setFiles(current => current.map(item => item.id === id ? { ...item, pathname: blob.pathname, status: "uploaded" } : item));
+      }).catch(error => {
+        setFiles(current => current.map(item => item.id === id ? { ...item, status: "failed" } : item));
+        setNotice(error instanceof Error ? `Upload failed for ${file.name}: ${error.message}` : `Upload failed for ${file.name}.`);
+      });
+    }
+
+    const messages: string[] = [];
+    if (tooLarge.length) messages.push(`${tooLarge.length} file(s) exceed the 120 MB per-file limit.`);
+    if (unsupported) messages.push(`${unsupported} unsupported file(s) skipped. Use WAV, MP3, FLAC, M4A, OGG or AAC.`);
+    if (accepted.length) messages.push(`${accepted.length} file(s) uploading to private storage.`);
+    setNotice(messages.join(" "));
   };
 
   const removeFile = (id: string) => setFiles(current => current.filter(item => item.id !== id));
 
   const startTraining = () => {
-    setNotice("Training is not connected yet. The web interface is ready, but GPU worker and persistent storage still need configuration.");
+    setNotice("Training is not connected yet. Private audio uploads are enabled. Real training still requires a configured GPU worker.");
   };
 
   const ready = Boolean(health?.trainingReady);
@@ -102,7 +122,7 @@ export default function Home() {
 
           <div className="notice-bar">
             <Info size={17}/>
-            <div><strong>Training backend not connected</strong><span>The interface is ready. GPU worker and storage configuration are still required before real training can start.</span></div>
+            <div><strong>Training backend not connected</strong><span>Audio uploads are stored privately. GPU worker configuration is still required before real training can start.</span></div>
             <span className="notice-tag">SETUP REQUIRED</span>
           </div>
 
@@ -120,15 +140,15 @@ export default function Home() {
                   <div className="upload-symbol"><UploadCloud size={23}/></div>
                   <strong>Drop your audio files here</strong>
                   <span>or <button className="text-button" onClick={() => inputRef.current?.click()}>browse files</button> from your device</span>
-                  <small>WAV · MP3 · FLAC · M4A · OGG · AAC</small>
+                  <small>WAV · MP3 · FLAC · M4A · OGG · AAC · MAX 120 MB PER FILE</small>
                 </div>
 
                 {files.length > 0 && <div className="file-list">
                   <div className="file-list-head"><span>SELECTED FILES ({files.length})</span><span>{formatBytes(totalBytes)} TOTAL</span></div>
                   {files.map(item => <div className="file-row" key={item.id}>
                     <div className="file-type"><FileAudio size={17}/></div>
-                    <div className="file-meta"><strong>{item.file.name}</strong><span>{formatBytes(item.file.size)}</span></div>
-                    <span className="file-check"><Check size={14}/></span>
+                    <div className="file-meta"><strong>{item.file.name}</strong><span>{formatBytes(item.file.size)} · {item.status === "uploaded" ? "Private upload complete" : item.status === "failed" ? "Upload failed" : "Uploading…"}</span></div>
+                    <span className="file-check">{item.status === "uploaded" ? <Check size={14}/> : item.status === "failed" ? <X size={14}/> : <Activity size={14}/>}</span>
                     <button className="remove-file" onClick={() => removeFile(item.id)} aria-label={`Remove ${item.file.name}`}><X size={15}/></button>
                   </div>)}
                 </div>}
@@ -165,13 +185,13 @@ export default function Home() {
                 <div className="summary-divider"/>
                 <div className="cost-note"><Zap size={15}/><span>GPU compute starts only when a job is submitted. Actual usage is billed by the compute provider.</span></div>
                 <button className="start-button" disabled={!files.length || !modelName.trim() || !ready} onClick={startTraining}> <AudioLines size={17}/> Start training <ArrowUpRight size={16}/></button>
-                <div className="button-hint">{ready ? "Ready to submit a training job" : "Connect GPU worker and storage to enable training"}</div>
+                <div className="button-hint">{ready ? "Ready to submit a training job" : "Upload complete · GPU training worker still required"}</div>
               </section>
 
               <section className="panel export-panel" id="models">
                 <div className="export-title"><div className="export-icon"><ArrowDownToLine size={17}/></div><div><h3>Model exports</h3><p>Files generated after successful training.</p></div></div>
                 <div className="export-file"><div className="export-file-icon">ZIP</div><div><strong>Complete model bundle</strong><span>model.pth · model.index · README.txt</span></div><span className="pending-label">PENDING</span></div>
-                <p className="export-note">One ZIP download will be prepared after a successful training job. The download connection is not implemented yet.</p>
+                <p className="export-note">One ZIP download is planned after training. GPU job execution and final model delivery are not connected yet.</p>
               </section>
 
               <section className="privacy-card"><ShieldCheck size={18}/><div><strong>Consent-first training</strong><p>Only upload your own recordings or audio from speakers who have explicitly agreed to this use.</p></div></section>
