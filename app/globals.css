@@ -7,3 +7,5 @@
 @media(max-width:480px){.breadcrumb{font-size:10px}.topbar-right{gap:6px}.private-pill{letter-spacing:0}.icon-button{display:none}.content{padding:22px 12px}.hero{margin-bottom:18px}.hero p{font-size:10px;max-width:245px;line-height:1.5}.hero-orb{width:53px;height:53px}.hero-orb>svg{width:25px}.ring-two{inset:-12px}.panel{padding:15px}.panel-heading{gap:9px}.panel-heading p{font-size:9px}.heading-state{font-size:8px}.form-grid{gap:13px 9px}.page-footer{font-size:7px;letter-spacing:.3px}.toast{left:12px;right:12px;bottom:12px;max-width:none}}
 
 .export-note{margin:8px 0 0;color:#82909c;font-size:9px;line-height:1.5}
+
+.file-check{display:flex;align-items:center;justify-content:center;min-width:18px}
