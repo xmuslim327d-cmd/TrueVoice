@@ -42,7 +42,6 @@ export async function POST(request: Request) {
       onUploadCompleted: async ({ blob }) => {
         console.info("TrueVoice private dataset upload completed", {
           pathname: blob.pathname,
-          size: blob.size,
         });
       },
     });
