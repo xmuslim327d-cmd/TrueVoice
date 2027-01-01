@@ -11,7 +11,7 @@ export type AudioPreprocessResult = {
 const MAX_DURATION_SECONDS = 3 * 60;
 const MAX_DECODED_SAMPLES = 22_000_000;
 
-function readDuration(file: File): Promise<number> {
+function readDuration(file: File): Promise<number | null> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const audio = new Audio();
@@ -19,12 +19,13 @@ function readDuration(file: File): Promise<number> {
     const finish = (error?: Error) => {
       if (settled) return;
       settled = true;
+      const duration = audio.duration;
       clearTimeout(timeout);
       audio.removeAttribute("src");
       audio.load();
       URL.revokeObjectURL(url);
       if (error) reject(error);
-      else resolve(audio.duration);
+      else resolve(Number.isFinite(duration) && duration > 0 ? duration : null);
     };
     const timeout = window.setTimeout(() => finish(new Error("Could not read audio metadata. Try a WAV or M4A file.")), 12_000);
     audio.preload = "metadata";
@@ -71,9 +72,11 @@ export async function preprocessAudioFile(file: File, targetSampleRate: number):
     throw new Error("Choose a target sample rate between 16 kHz and 48 kHz.");
   }
 
-  const duration = await readDuration(file);
-  if (!Number.isFinite(duration) || duration <= 0) throw new Error("The audio duration could not be determined.");
-  if (duration > MAX_DURATION_SECONDS) {
+  // Safari may report an unknown duration for some local audio containers.
+  // Use metadata as an early size guard when available, then verify duration
+  // from the decoded AudioBuffer below when metadata is unavailable.
+  const metadataDuration = await readDuration(file);
+  if (metadataDuration !== null && metadataDuration > MAX_DURATION_SECONDS) {
     throw new Error("For mobile safety, process files up to 3 minutes each. Split longer recordings into shorter clips first.");
   }
 
@@ -86,6 +89,14 @@ export async function preprocessAudioFile(file: File, targetSampleRate: number):
     const sourceChannels = decoded.numberOfChannels;
     const sourceSampleRate = decoded.sampleRate;
     const frameCount = decoded.length;
+    const decodedDuration = decoded.duration;
+
+    if (!Number.isFinite(decodedDuration) || decodedDuration <= 0) {
+      throw new Error("The browser decoded the file but could not determine a valid audio duration. Try exporting it as WAV or M4A.");
+    }
+    if (decodedDuration > MAX_DURATION_SECONDS) {
+      throw new Error("For mobile safety, process files up to 3 minutes each. Split longer recordings into shorter clips first.");
+    }
 
     if (frameCount * sourceChannels > MAX_DECODED_SAMPLES) {
       throw new Error("This audio expands beyond the mobile memory safety limit. Use a shorter or lower-sample-rate file.");
