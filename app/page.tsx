@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { preprocessAudioFile } from "@/lib/audio-preprocess";
 import {
   Activity, AudioLines, ArrowDownToLine, ArrowUpRight, Check, ChevronDown,
   CircleHelp, Cpu, FileAudio, FolderOpen, Gauge, Info, Layers3, Mic2,
   Settings2, ShieldCheck, Sparkles, UploadCloud, X, Zap
 } from "lucide-react";
 
-type AudioFile = { id: string; file: File };
+type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedName?: string; processInfo?: string; processError?: string };
 const MAX_FILE_BYTES = 120 * 1000 * 1000;
 type DeviceCompute = { checked: boolean; secureContext: boolean; mobile: boolean; webGpuAvailable: boolean; deviceMemory?: number; hardwareConcurrency?: number };
 
@@ -74,7 +75,29 @@ export default function Home() {
     setNotice(messages.join(" "));
   };
 
-  const removeFile = (id: string) => setFiles(current => current.filter(item => item.id !== id));
+  const prepareFile = async (item: AudioFile) => {
+    const targetRate = Number.parseInt(sampleRate, 10) * 1000;
+    setFiles(current => current.map(file => file.id === item.id ? { ...file, processing: true, processError: undefined } : file));
+    try {
+      const result = await preprocessAudioFile(item.file, targetRate);
+      const processedUrl = URL.createObjectURL(result.blob);
+      const processedName = item.file.name.replace(/\\.[^.]+$/, "") + ".mono-" + Math.round(targetRate / 1000) + "k.wav";
+      setFiles(current => current.map(file => {
+        if (file.id !== item.id) return file;
+        if (file.processedUrl) URL.revokeObjectURL(file.processedUrl);
+        return { ...file, processing: false, processedUrl, processedName, processInfo: result.sourceChannels + " ch · " + Math.round(result.sourceSampleRate / 1000) + " kHz → mono · " + Math.round(result.targetSampleRate / 1000) + " kHz · " + Math.floor(result.durationSeconds) + " sec" };
+      }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Audio preprocessing failed.";
+      setFiles(current => current.map(file => file.id === item.id ? { ...file, processing: false, processError: message } : file));
+    }
+  };
+
+  const removeFile = (id: string) => setFiles(current => {
+    const target = current.find(item => item.id === id);
+    if (target?.processedUrl) URL.revokeObjectURL(target.processedUrl);
+    return current.filter(item => item.id !== id);
+  });
 
   const startTraining = () => {
     if (!consentAccepted) { setNotice("Confirm that every speaker has agreed to this training."); return; }
@@ -158,11 +181,24 @@ export default function Home() {
                   {files.map(item => <div className="file-row" key={item.id}>
                     <div className="file-type"><FileAudio size={17}/></div>
                     <div className="file-meta"><strong>{item.file.name}</strong><span>{formatBytes(item.file.size)} · Stored only in this browser session</span></div>
-                    <span className="file-check"><Check size={14}/></span>
-                    <button className="remove-file" onClick={() => removeFile(item.id)} aria-label={`Remove ${item.file.name}`}><X size={15}/></button>
+                    <div className="file-actions">
+                      {item.processedUrl ? (
+                        <a className="preprocess-button download-ready" href={item.processedUrl} download={item.processedName}>Download WAV</a>
+                      ) : (
+                        <button className="preprocess-button" disabled={item.processing} onClick={() => void prepareFile(item)}>
+                          {item.processing ? "Preparing…" : "Prepare WAV"}
+                        </button>
+                      )}
+                      <button className="remove-file" onClick={() => removeFile(item.id)} aria-label={"Remove " + item.file.name}><X size={15}/></button>
+                    </div>
                   </div>)}
                 </div>}
-                <div className="dataset-tip"><Info size={14}/><span>Use clean, single-speaker recordings. Avoid background music, overlapping voices, and noisy audio.</span></div>
+                {files.some(item => item.processInfo || item.processError) && <div className="preprocess-results">
+                  {files.filter(item => item.processInfo || item.processError).map(item => <div key={item.id} className={item.processError ? "preprocess-error" : "preprocess-info"}>
+                    <strong>{item.file.name}</strong><span>{item.processError || item.processInfo}</span>
+                  </div>)}
+                </div>}
+                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 5 minutes per file. This does not perform noise removal, voice separation, or RVC feature extraction.</span></div>
               </section>
 
               <section className="panel settings-panel">
