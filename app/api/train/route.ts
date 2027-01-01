@@ -19,6 +19,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
+    if (body.consentConfirmed !== true) return NextResponse.json({ error: "Confirm that every speaker has explicitly agreed to this training." }, { status: 400 });
     const modelName = String(body.modelName || "").trim().slice(0, 48);
     const epochs = Number(body.epochs);
     const batchSize = Number(body.batchSize);
@@ -45,6 +46,17 @@ export async function POST(request: Request) {
 
     const id = randomUUID();
     const zipPathname = `models/${id}/${modelName.replace(/[^a-zA-Z0-9._-]+/g, "-") || "voice-model"}.zip`;
+    const progressPathname = `jobs/${id}-progress.json`;
+    const progressToken = await issueSignedToken({
+      pathname: progressPathname, operations: ["put"], allowedContentTypes: ["application/json"],
+      maximumSizeInBytes: 4096, validUntil: Date.now() + 6 * 60 * 60 * 1000,
+    });
+    const progressUpload = await presignUrl(progressToken, {
+      operation: "put", pathname: progressPathname, access: "private",
+      allowedContentTypes: ["application/json"], maximumSizeInBytes: 4096,
+      allowOverwrite: true, validUntil: Date.now() + 6 * 60 * 60 * 1000,
+    });
+
     const putToken = await issueSignedToken({
       pathname: zipPathname, operations: ["put"], allowedContentTypes: ["application/zip"],
       maximumSizeInBytes: 2 * 1024 * 1024 * 1024, validUntil: Date.now() + 6 * 60 * 60 * 1000,
@@ -56,7 +68,7 @@ export async function POST(request: Request) {
     });
 
     const job: TrueVoiceJob = {
-      id, runpodJobId: "", modelName, zipPathname, status: "SUBMITTING",
+      id, runpodJobId: "", modelName, zipPathname, progressPathname, status: "SUBMITTING",
       stage: "Submitting to GPU queue", progress: 0,
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
     };
@@ -68,6 +80,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({ input: {
         jobId: id, modelName, epochs, batchSize, sampleRate, version,
         datasets: datasetUrls, outputUploadUrl: upload.presignedUrl, outputPathname: zipPathname,
+        progressUploadUrl: progressUpload.presignedUrl,
       }}),
       cache: "no-store",
     });
