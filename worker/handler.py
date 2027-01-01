@@ -20,8 +20,8 @@ jobs: dict[str, dict[str, Any]] = {}
 jobs_lock = threading.Lock()
 
 def require_token(authorization: str | None) -> None:
-    if not TOKEN:
-        raise HTTPException(status_code=503, detail="Worker API token is not configured.")
+    if len(TOKEN) < 32:
+        raise HTTPException(status_code=503, detail="Set WORKER_API_TOKEN to a random secret with at least 32 characters.")
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
     if not hmac.compare_digest(supplied, TOKEN):
         raise HTTPException(status_code=401, detail="Unauthorized.")
