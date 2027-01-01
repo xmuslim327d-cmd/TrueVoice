@@ -36,4 +36,5 @@ RUN curl -fsSL \
 COPY worker/handler.py worker/train_job.py worker/package_model.py /opt/truevoice/worker/
 ENV PYTHONPATH=/opt/truevoice/rvc:/opt/truevoice/worker
 WORKDIR /opt/truevoice
-CMD ["python", "/opt/truevoice/worker/handler.py"]
+EXPOSE 8080
+CMD ["uvicorn", "handler:app", "--host", "0.0.0.0", "--port", "8080"]
