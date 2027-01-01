@@ -81,7 +81,7 @@ export default function Home() {
     try {
       const result = await preprocessAudioFile(item.file, targetRate);
       const processedUrl = URL.createObjectURL(result.blob);
-      const processedName = item.file.name.replace(/\\.[^.]+$/, "") + ".mono-" + Math.round(targetRate / 1000) + "k.wav";
+      const processedName = item.file.name.replace(/\.[^.]+$/, "") + ".mono-" + Math.round(targetRate / 1000) + "k.wav";
       setFiles(current => current.map(file => {
         if (file.id !== item.id) return file;
         if (file.processedUrl) URL.revokeObjectURL(file.processedUrl);
