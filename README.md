@@ -48,3 +48,17 @@ Open http://localhost:3000. For realistic WebGPU and service-worker testing, use
 ## Privacy and safety
 
 Selected audio is held in the page's in-memory state and is not uploaded by this UI. Refreshing or closing the tab clears the selected file list. Keep speaker consent explicit and do not use generated models to deceive listeners.
+
+
+## Local audio preprocessing — first milestone
+
+The Studio dataset list now includes **Prepare WAV** for each selected recording. Processing runs in the browser and does not upload audio.
+
+- Reads supported audio through the browser's media decoder; actual codec support depends on the browser.
+- Enforces a 5-minute per-file duration limit and a decoded-memory guard for mobile devices.
+- Downmixes multi-channel audio to mono.
+- Resamples to the sample rate selected in Studio (16–48 kHz supported by the utility).
+- Exports mono, 16-bit PCM WAV for download.
+- Keeps the generated WAV in a temporary browser object URL until it is downloaded or the file is removed.
+
+This is dataset format preparation only. It does not denoise, separate speakers, detect/remove silence, extract HuBERT or F0 features, build an RVC index, or train a model. The browser's audio decoder and memory limits vary by device. Use only recordings with explicit speaker permission.
