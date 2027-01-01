@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preprocessAudioFile } from "@/lib/audio-preprocess";
 import {
-  Activity, AudioLines, ArrowDownToLine, ArrowUpRight, Check, ChevronDown,
+  Activity, AudioLines, ArrowDownToLine, ArrowUpRight, ChevronDown,
   CircleHelp, Cpu, FileAudio, FolderOpen, Gauge, Info, Layers3, Mic2,
   Settings2, ShieldCheck, Sparkles, UploadCloud, X, Zap
 } from "lucide-react";
