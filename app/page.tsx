@@ -8,7 +8,7 @@ import {
   Settings2, ShieldCheck, Sparkles, UploadCloud, X, Zap
 } from "lucide-react";
 
-type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedName?: string; processInfo?: string; processError?: string };
+type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedName?: string; processInfo?: string; analysisInfo?: string; processError?: string };
 const MAX_FILE_BYTES = 120 * 1000 * 1000;
 type DeviceCompute = { checked: boolean; secureContext: boolean; mobile: boolean; webGpuAvailable: boolean; deviceMemory?: number; hardwareConcurrency?: number };
 
@@ -85,7 +85,7 @@ export default function Home() {
       setFiles(current => current.map(file => {
         if (file.id !== item.id) return file;
         if (file.processedUrl) URL.revokeObjectURL(file.processedUrl);
-        return { ...file, processing: false, processedUrl, processedName, processInfo: result.sourceChannels + " ch · " + Math.round(result.sourceSampleRate / 1000) + " kHz → mono · " + Math.round(result.targetSampleRate / 1000) + " kHz · " + Math.floor(result.durationSeconds) + " sec" };
+        return { ...file, processing: false, processedUrl, processedName, processInfo: result.sourceChannels + " ch · " + Math.round(result.sourceSampleRate / 1000) + " kHz → mono · " + Math.round(result.targetSampleRate / 1000) + " kHz · " + Math.floor(result.durationSeconds) + " sec", analysisInfo: "Peak " + (result.peak * 100).toFixed(1) + "% · RMS " + (result.rms * 100).toFixed(1) + "% · Near-silent samples " + result.nearSilencePercent.toFixed(1) + "% · Clipped samples " + result.clippedPercent.toFixed(3) + "%" };
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Audio preprocessing failed.";
@@ -196,9 +196,10 @@ export default function Home() {
                 {files.some(item => item.processInfo || item.processError) && <div className="preprocess-results">
                   {files.filter(item => item.processInfo || item.processError).map(item => <div key={item.id} className={item.processError ? "preprocess-error" : "preprocess-info"}>
                     <strong>{item.file.name}</strong><span>{item.processError || item.processInfo}</span>
+                    {item.analysisInfo && <small>{item.analysisInfo}</small>}
                   </div>)}
                 </div>}
-                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 3 minutes per file. This does not perform noise removal, voice separation, or RVC feature extraction.</span></div>
+                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 3 minutes per file. Signal checks report peak level, RMS level, near-silent sample ratio, and clipped sample ratio. These are basic signal statistics, not speech detection or a guarantee of recording quality. This does not perform noise removal, voice separation, or RVC feature extraction.</span></div>
               </section>
 
               <section className="panel settings-panel">
