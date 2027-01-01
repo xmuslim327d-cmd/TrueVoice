@@ -2,7 +2,7 @@ import { get, put } from "@vercel/blob";
 
 export type TrueVoiceJob = {
   id: string;
-  runpodJobId: string;
+  workerJobId: string;
   modelName: string;
   zipPathname: string;
   progressPathname: string;
@@ -14,7 +14,7 @@ export type TrueVoiceJob = {
   error?: string;
 };
 
-const jobPath = (id: string) => `jobs/${id}.json`;
+const jobPath = (id: string) => "jobs/" + id + ".json";
 
 export async function saveJob(job: TrueVoiceJob) {
   await put(jobPath(job.id), JSON.stringify(job), {
