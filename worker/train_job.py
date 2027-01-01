@@ -38,7 +38,7 @@ def run_stage(stage: str, progress: int, command: list[str]) -> None:
             tail.append(value[-1200:])
             tail = tail[-60:]
         if time.monotonic() - last_report > 20:
-            print(f"TRUEVOICE_PROGRESS={progress} STAGE={stage} WORKING", flush=True)
+            report(job, stage, progress, "working")
             last_report = time.monotonic()
     code = process.wait()
     if code:
@@ -96,26 +96,26 @@ def execute(job: dict) -> dict:
     exp_dir.mkdir(parents=True, exist_ok=False)
 
     try:
-        print("TRUEVOICE_PROGRESS=3 STAGE=Downloading dataset", flush=True)
+        report(job, "Downloading dataset", 3)
         download_datasets(datasets, upload_dir)
 
         sample_rate_hz = int(sample_rate[:-1]) * 1000
-        run_stage("Audio preprocessing", 10, [
+        run_stage(job, "Audio preprocessing", 10, [
             sys.executable, "-m", "train.preprocess",
             "--input", str(upload_dir), "--sr", str(sample_rate_hz),
             "--workers", "4", "--exp-dir", str(exp_dir), "--seconds", "3.7",
         ])
-        run_stage("Pitch extraction", 22, [
+        run_stage(job, "Pitch extraction", 22, [
             sys.executable, "-m", "train.dataset.extract_f0",
             "--exp-dir", str(exp_dir),
         ])
-        run_stage("HuBERT feature extraction", 34, [
+        run_stage(job, "HuBERT feature extraction", 34, [
             sys.executable, "-m", "train.dataset.extract_hubert_feature",
             "--device", "cuda", "--gpu", "0", "--version", version,
             "--exp-dir", str(exp_dir), "--half", "true",
         ])
 
-        print("TRUEVOICE_PROGRESS=45 STAGE=Preparing training files", flush=True)
+        report(job, "Preparing training files", 45)
         config_kind = "v1" if version == "v1" or sample_rate == "40k" else "v2"
         config_source = ROOT / "configs" / config_kind / f"{sample_rate}.json"
         if not config_source.is_file():
@@ -146,7 +146,7 @@ def execute(job: dict) -> dict:
         if not generator.is_file() or not discriminator.is_file():
             raise RuntimeError(f"Pretrained weights are missing for {version}/{sample_rate}.")
 
-        run_stage("Training voice model", 50, [
+        run_stage(job, "Training voice model", 50, [
             sys.executable, "-m", "train.train",
             "-e", exp, "-sr", sample_rate, "-bs", str(batch_size),
             "-te", str(epochs), "-se", str(max(1, min(epochs, 10))),
@@ -154,7 +154,7 @@ def execute(job: dict) -> dict:
             "-g", "0", "-pg", str(generator), "-pd", str(discriminator),
         ])
 
-        run_stage("Building retrieval index", 88, [
+        run_stage(job, "Building retrieval index", 88, [
             sys.executable, "-m", "train.train_index",
             "--experiment", exp, "--version", version,
             "--output", str(ROOT / "assets" / "indices"),
@@ -186,12 +186,12 @@ def execute(job: dict) -> dict:
         if not indexes:
             raise RuntimeError("Index training completed without producing an .index file.")
 
-        print("TRUEVOICE_PROGRESS=95 STAGE=Packaging model ZIP", flush=True)
+        report(job, "Packaging model ZIP", 95)
         archive = create_model_zip(checkpoint, indexes[0], model_name, archive_dir)
         size = archive.stat().st_size
         if size <= 0:
             raise RuntimeError("Generated ZIP is empty.")
-        print("TRUEVOICE_PROGRESS=98 STAGE=Uploading model ZIP", flush=True)
+        report(job, "Uploading model ZIP", 98)
         with archive.open("rb") as stream:
             response = requests.put(
                 str(job["outputUploadUrl"]),
@@ -200,7 +200,7 @@ def execute(job: dict) -> dict:
                 timeout=(30, 900),
             )
         response.raise_for_status()
-        print("TRUEVOICE_PROGRESS=100 STAGE=Complete", flush=True)
+        report(job, "Complete", 100)
         return {
             "ok": True,
             "zipPathname": str(job["outputPathname"]),
