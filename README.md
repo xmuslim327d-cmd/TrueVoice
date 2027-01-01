@@ -1,37 +1,34 @@
 # TrueVoice
 
-TrueVoice is a private-workspace voice-model training web app for the owner and invited friends. Version 0.1 starts with a Next.js studio interface and a separate on-demand GPU architecture.
+TrueVoice is a private-workspace voice-model training web app for the owner and invited friends. It uses a Next.js studio interface and a separate, provider-neutral GPU worker.
 
 > **Consent rule:** Train only on your own voice or recordings whose speaker has explicitly agreed to this use. Do not use models to impersonate someone or mislead listeners.
 
 ## Current status
 
-**End-to-end application and worker code committed. External GPU endpoint setup and a real training test are still required.**
-
 Implemented:
 - Mobile-responsive Next.js studio dashboard.
 - Private direct-to-Blob audio uploads for WAV, MP3, FLAC, M4A, OGG, and AAC, with a hard 120 MB (120,000,000 bytes) per-file limit and multipart transfer.
 - Model name, sample-rate, version, epoch, and batch-size controls.
-- Training job submission, RunPod status polling, live worker-stage progress, and private ZIP download route.
-- A CUDA RVC Serverless worker that preprocesses audio, extracts pitch and HuBERT features, trains the model, builds the retrieval index, packages the model, and uploads the ZIP.
-- Health endpoint that reports whether GPU and object storage credentials are configured.
-- GitHub Actions workflow to build and publish the GPU worker container to GHCR.
+- Training job submission, worker status polling, live stage progress, and private ZIP download route.
+- A CUDA RVC worker with an authenticated HTTP API; it preprocesses audio, extracts pitch and HuBERT features, trains the model, builds the retrieval index, packages the model, and uploads the ZIP.
+- Health endpoint that checks worker connectivity and CUDA availability.
 
-Not completed or not verified yet:
-- The GitHub Actions image build must finish successfully and publish the worker container.
-- A RunPod Serverless endpoint must be created with that image, then its API key and endpoint ID added to Vercel.
-- A real GPU job must run successfully before the RVC output is considered verified.
-- App-level accounts are postponed; keep Vercel Deployment Protection enabled until authentication is added.
+Not yet verified:
+- The GPU worker image has not been built and run on a real CUDA machine in this environment.
+- A real GPU training job has not completed end-to-end.
+- The worker needs to be deployed on a compute environment whose terms allow this workload and web-triggered processing.
+- Vercel server-side environment variables must be configured before training can start.
 
 ## Architecture
 
 - **Frontend:** Next.js, hosted on Vercel.
-- **GPU compute:** Separate worker process; no compute provider is currently connected.
-- **Storage:** Private Vercel Blob for datasets, job state, progress, and downloadable ZIP exports. Dataset uploads expire after one day.
-- **Training engine:** Upstream RVC CLI, initially.
-- **Authentication:** intentionally postponed until after the first working training flow.
+- **API and job metadata:** Next.js route handlers and private Vercel Blob.
+- **GPU compute:** Separate authenticated HTTP worker in `worker/`, listening on port 8080.
+- **Storage:** Private Vercel Blob for datasets, job state, progress, and downloadable ZIP exports.
+- **Training engine:** Upstream RVC CLI.
 
-Vercel should host the web interface and lightweight API routes only. Model training must run on the separate GPU worker.
+Vercel hosts only the web interface and lightweight API routes. Model training runs on the separate CUDA worker.
 
 ## Local development
 
@@ -43,17 +40,18 @@ npm run dev
 
 Open http://localhost:3000.
 
+## GPU worker setup
+
+See [worker/README.md](worker/README.md) for the Docker build/run commands and required Vercel environment variables. Do not expose the worker without HTTPS and a strong secret token. Keep Vercel Deployment Protection enabled until app-level authentication and access controls are implemented.
+
 ## Environment variables
 
-See `.env.example`. Do not commit real API keys or storage credentials. Do not configure a compute service unless its terms permit the account operator to use it.
+- `WORKER_API_URL`: HTTPS URL for the worker API (server-side only).
+- `WORKER_API_TOKEN`: shared secret for the web app and worker (server-side only).
+- `BLOB_READ_WRITE_TOKEN`: managed by Vercel Blob.
 
-## Privacy warning
+Never commit real API keys or storage credentials.
 
-App-level login is intentionally postponed. Keep Vercel Deployment Protection enabled so only authorized workspace members can reach the upload and training APIs. Do not disable that protection until app-level authentication and access controls exist. Train only on recordings with explicit speaker permission.
+## Privacy and safety
 
-## Upstream references
-
-- [RVC project](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)
-- [RVC CLI training guide](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/main/docs/en/cli.md)
-- [RunPod Serverless overview](https://docs.runpod.io/serverless/overview)
-- [RunPod storage overview](https://docs.runpod.io/storage/overview)
+App-level login is intentionally postponed. Keep Vercel Deployment Protection enabled so only authorized workspace members can reach upload and training APIs. Train only on recordings with explicit speaker permission. Dataset and export links are short-lived and private.
