@@ -18,11 +18,11 @@ def safe_model_name(value: str) -> str:
 
 
 def create_model_zip(checkpoint: Path, index: Path, model_name: str, output_dir: Path) -> Path:
-    checkpoint = checkpoint.resolve(strict=True)
-    index = index.resolve(strict=True)
-
     for path in (checkpoint, index):
-        if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
+        if path.is_symlink():
+            raise ValueError(f"Symlinks are not accepted: {path.name}")
+        path = path.resolve(strict=True)
+        if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"Expected a non-empty regular file: {path.name}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
