@@ -80,3 +80,10 @@ These are sample-level diagnostics only. They do not identify speech, speakers, 
 After preparing a mono WAV, **Analyze speech** runs locally in the browser. The current implementation is a lightweight energy-based detector using short audio frames, an adaptive noise-floor estimate, brief-gap bridging, and segment padding. It reports estimated speech time, low-activity time, speech percentage, segment count, and the detection threshold.
 
 This is not a neural VAD model or speech recognition. Music, noise, and quiet speech can affect its estimates, so review the recording rather than treating the percentages as a pass/fail score. It does not edit, trim, or upload the source audio. VAD is dataset analysis only; RVC feature extraction and training are still not implemented.
+
+
+## Local dataset validation — first pass
+
+After preparing a WAV and running Analyze speech, **Validate dataset** checks each analyzed recording for simple review signals: clips shorter than 10 seconds, very low peak level, near-silent sample ratio above 35%, clipped sample ratio above 0.1%, little estimated speech activity, and near-continuous activity that may indicate background noise or music. It reports review notes per file and does not alter audio.
+
+These are transparent heuristics, not an RVC acceptance score or a guarantee of training quality. The energy-based VAD can mistake noise/music for speech and miss quiet speech. A recording with no flags still needs listening and human review. All checks run locally in the browser; no audio is uploaded. Dataset validation is not feature extraction or training.
