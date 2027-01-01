@@ -6,6 +6,8 @@ export type AudioPreprocessResult = {
   targetSampleRate: number;
   peak: number;
   rms: number;
+  nearSilencePercent: number;
+  clippedPercent: number;
 };
 
 const MAX_DURATION_SECONDS = 3 * 60;
