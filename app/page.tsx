@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, AudioLines, ArrowDownToLine, ArrowUpRight, Check, ChevronDown,
-  CircleHelp, Clock3, Cloud, Cpu, FileAudio, FileCheck2, FolderOpen,
-  Gauge, HardDrive, Headphones, Info, Layers3, Mic2, Plus, Radio,
-  Settings2, ShieldCheck, Sparkles, Trash2, UploadCloud, X, Zap
+  CircleHelp, Cpu, FileAudio, FolderOpen, Gauge, Info, Layers3, Mic2,
+  Settings2, ShieldCheck, Sparkles, UploadCloud, X, Zap
 } from "lucide-react";
 
 type AudioFile = { id: string; file: File };
@@ -126,7 +125,7 @@ export default function Home() {
             <div>
               <div className="eyebrow"><Sparkles size={13}/> MODEL TRAINING WORKSPACE</div>
               <h1>Build a voice model<span>.</span></h1>
-              <p>Upload clean recordings, configure your training, and export your model files.</p>
+              <p>Select clean recordings, check your device capabilities, and prepare your local workspace.</p>
             </div>
             <div className="hero-orb"><div className="orb-ring ring-one"/><div className="orb-ring ring-two"/><AudioLines size={36}/><span className="orb-core"/></div>
           </section>
@@ -142,7 +141,7 @@ export default function Home() {
               <section className="panel">
                 <div className="panel-heading">
                   <div className="step-icon"><span>01</span></div>
-                  <div><h2>Voice dataset</h2><p>Upload recordings from a speaker who has agreed to model training.</p></div>
+                  <div><h2>Voice dataset</h2><p>Select recordings from a speaker who has agreed to model training. Files remain in this browser session.</p></div>
                   <span className="heading-state"><span className="state-dot"/> WAITING</span>
                 </div>
 
@@ -215,7 +214,7 @@ export default function Home() {
                 <p className="export-note">Model export will become available after a compatible on-device RVC training engine is implemented and tested.</p>
               </section>
 
-              <section className="privacy-card"><ShieldCheck size={18}/><div><strong>Consent-first training</strong><p>Only upload your own recordings or audio from speakers who have explicitly agreed to this use. Do not use the model to impersonate someone or mislead listeners.</p><label className="consent-check"><input type="checkbox" checked={consentAccepted} onChange={e => setConsentAccepted(e.target.checked)}/> I confirm I have permission to train on every voice in this dataset.</label></div></section>
+              <section className="privacy-card"><ShieldCheck size={18}/><div><strong>Consent-first training</strong><p>Only select your own recordings or audio from speakers who have explicitly agreed to this use. Do not use the model to impersonate someone or mislead listeners.</p><label className="consent-check"><input type="checkbox" checked={consentAccepted} onChange={e => setConsentAccepted(e.target.checked)}/> I confirm I have permission to train on every voice in this dataset.</label></div></section>
             </div>
           </div>
 
