@@ -1,0 +1,19 @@
+{
+  "name": "TrueVoice — Voice Model Studio",
+  "short_name": "TrueVoice",
+  "description": "A private, local-first voice model workspace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080a0e",
+  "theme_color": "#080a0e",
+  "icons": [
+    {
+      "src": "/icons/truevoice.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
