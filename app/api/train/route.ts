@@ -39,8 +39,8 @@ export async function POST(request: Request) {
     for (const pathname of datasets as string[]) {
       const metadata = await head(pathname, { access: "private" });
       if (metadata.size > MAX_FILE_BYTES) return NextResponse.json({ error: "A dataset file exceeds the 120 MB limit." }, { status: 413 });
-      const token = await issueSignedToken({ pathname, operations: ["get"], validUntil: Date.now() + 24 * 60 * 60 * 1000 });
-      const signed = await presignUrl(token, { operation: "get", pathname, access: "private", validUntil: Date.now() + 24 * 60 * 60 * 1000 });
+      const token = await issueSignedToken({ pathname, operations: ["get"], validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 });
+      const signed = await presignUrl(token, { operation: "get", pathname, access: "private", validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 });
       datasetUrls.push({ url: signed.presignedUrl, name: pathname.split("/").pop() || "audio.wav" });
     }
 
@@ -49,22 +49,22 @@ export async function POST(request: Request) {
     const progressPathname = `jobs/${id}-progress.json`;
     const progressToken = await issueSignedToken({
       pathname: progressPathname, operations: ["put"], allowedContentTypes: ["application/json"],
-      maximumSizeInBytes: 4096, validUntil: Date.now() + 24 * 60 * 60 * 1000,
+      maximumSizeInBytes: 4096, validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
     const progressUpload = await presignUrl(progressToken, {
       operation: "put", pathname: progressPathname, access: "private",
       allowedContentTypes: ["application/json"], maximumSizeInBytes: 4096,
-      allowOverwrite: true, validUntil: Date.now() + 24 * 60 * 60 * 1000,
+      allowOverwrite: true, ttlDays: 1, validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
 
     const putToken = await issueSignedToken({
       pathname: zipPathname, operations: ["put"], allowedContentTypes: ["application/zip"],
-      maximumSizeInBytes: 2 * 1024 * 1024 * 1024, validUntil: Date.now() + 24 * 60 * 60 * 1000,
+      maximumSizeInBytes: 2 * 1024 * 1024 * 1024, validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
     const upload = await presignUrl(putToken, {
       operation: "put", pathname: zipPathname, access: "private",
       allowedContentTypes: ["application/zip"], maximumSizeInBytes: 2 * 1024 * 1024 * 1024,
-      validUntil: Date.now() + 24 * 60 * 60 * 1000,
+      validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000,
     });
 
     const job: TrueVoiceJob = {
