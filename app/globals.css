@@ -22,3 +22,9 @@
 .preprocess-results .preprocess-error{border-color:#59363b;background:#201316}
 .preprocess-results .preprocess-error strong,.preprocess-results .preprocess-error span{color:#e6a3a8}
 @media(max-width:480px){.file-actions{gap:3px}.preprocess-button{padding:0 6px;font-size:8px}.file-meta strong{max-width:130px}}
+
+.preprocess-results small{font-size:9px;color:#8fc8d0;line-height:1.5;overflow-wrap:anywhere}
+
+.vad-result{color:#8bdce8!important;border-top:1px solid #203944;padding-top:7px;margin-top:2px}
+
+.dataset-validation-action{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}.dataset-validation-action small{font-size:9px;color:#7f8c99;line-height:1.4}.validation-review{display:block;color:#e6b878!important;border-top:1px solid #51402a;padding-top:7px;margin-top:2px}.validation-ok{display:block;color:#8fdab4!important;border-top:1px solid #234438;padding-top:7px;margin-top:2px}

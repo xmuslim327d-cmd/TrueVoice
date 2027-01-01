@@ -6,6 +6,8 @@ export type AudioPreprocessResult = {
   targetSampleRate: number;
   peak: number;
   rms: number;
+  nearSilencePercent: number;
+  clippedPercent: number;
 };
 
 const MAX_DURATION_SECONDS = 3 * 60;
@@ -123,14 +125,23 @@ export async function preprocessAudioFile(file: File, targetSampleRate: number):
     const output = rendered.getChannelData(0);
     let peak = 0;
     let sumSquares = 0;
+    let nearSilenceSamples = 0;
+    let clippedSamples = 0;
+    const nearSilenceThreshold = 0.0031623; // approximately -50 dBFS
+    const clippingThreshold = 0.999;
     for (let i = 0; i < output.length; i++) {
-      const value = Math.max(-1, Math.min(1, output[i]));
-      peak = Math.max(peak, Math.abs(value));
+      const raw = output[i];
+      const value = Math.max(-1, Math.min(1, raw));
+      const absolute = Math.abs(value);
+      peak = Math.max(peak, absolute);
       sumSquares += value * value;
+      if (absolute <= nearSilenceThreshold) nearSilenceSamples++;
+      if (absolute >= clippingThreshold) clippedSamples++;
     }
 
     const blob = encodeMonoPcm16(output, targetSampleRate);
-    const rms = Math.sqrt(sumSquares / Math.max(1, output.length));
+    const sampleCount = Math.max(1, output.length);
+    const rms = Math.sqrt(sumSquares / sampleCount);
     return {
       blob,
       durationSeconds: output.length / targetSampleRate,
@@ -139,6 +150,8 @@ export async function preprocessAudioFile(file: File, targetSampleRate: number):
       targetSampleRate,
       peak,
       rms,
+      nearSilencePercent: (nearSilenceSamples / sampleCount) * 100,
+      clippedPercent: (clippedSamples / sampleCount) * 100,
     };
   } finally {
     await decodeContext.close().catch(() => undefined);
