@@ -87,3 +87,10 @@ This is not a neural VAD model or speech recognition. Music, noise, and quiet sp
 After preparing a WAV and running Analyze speech, **Validate dataset** checks each analyzed recording for simple review signals: clips shorter than 10 seconds, very low peak level, near-silent sample ratio above 35%, clipped sample ratio above 0.1%, little estimated speech activity, and near-continuous activity that may indicate background noise or music. It reports review notes per file and does not alter audio.
 
 These are transparent heuristics, not an RVC acceptance score or a guarantee of training quality. The energy-based VAD can mistake noise/music for speech and miss quiet speech. A recording with no flags still needs listening and human review. All checks run locally in the browser; no audio is uploaded. Dataset validation is not feature extraction or training.
+
+
+## Local exploratory pitch tracking
+
+After preparing a mono WAV, **Extract pitch** runs a lightweight normalized-autocorrelation pitch estimator in the browser. It reports a median estimated fundamental frequency and voiced-frame percentage, and can export the frame-by-frame estimates as CSV. Audio remains local to the browser session.
+
+This is a diagnostic pitch track only. It is not speaker identity extraction, HuBERT content embedding extraction, or an RVC-compatible production F0 pipeline (such as Harvest, RMVPE, or CREPE). Autocorrelation can make octave errors and can mistake music or noise for voiced speech. Review the CSV as exploratory data; do not use it as a substitute for the actual RVC feature-extraction stage. The actual HuBERT/F0 RVC pipeline and training engine remain unimplemented.
