@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 type AudioFile = { id: string; file: File; pathname?: string; status: "uploading" | "uploaded" | "failed" };
-const MAX_FILE_BYTES = 120 * 1024 * 1024;
+const MAX_FILE_BYTES = 120 * 1000 * 1000;
 type Health = { gpuConfigured: boolean; storageConfigured: boolean; trainingReady: boolean };
 
 const formatBytes = (bytes: number) => {
