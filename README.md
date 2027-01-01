@@ -17,13 +17,11 @@ Implemented:
 - Health endpoint that reports whether GPU and object storage credentials are configured.
 - GitHub Actions workflow to build and publish the GPU worker container to GHCR.
 
-Not implemented yet:
-- RunPod Serverless job submission and status polling.
-- A verified end-to-end RVC CLI training pipeline.
-- Persistent job history and delivery of ZIP model downloads to the browser.
-- Authentication or access control.
-
-The application now contains the full code path: browser upload to private Blob, RunPod job submission, worker progress uploads, RunPod status polling, and a signed private ZIP download. Training is enabled only when RUNPOD_API_KEY and RUNPOD_ENDPOINT_ID are configured. The first real GPU run remains unverified until the worker image is built and the RunPod endpoint is created.
+Not completed or not verified yet:
+- The GitHub Actions image build must finish successfully and publish the worker container.
+- A RunPod Serverless endpoint must be created with that image, then its API key and endpoint ID added to Vercel.
+- A real GPU job must run successfully before the RVC output is considered verified.
+- App-level accounts are postponed; keep Vercel Deployment Protection enabled until authentication is added.
 
 ## Architecture
 
@@ -51,7 +49,7 @@ See `.env.example`. Do not commit real API keys or storage credentials.
 
 ## Privacy warning
 
-Login is intentionally absent in v0.1. Anyone who can reach a deployed URL may be able to open the app. Do not put sensitive audio datasets on a publicly accessible deployment until access control is added. Keep uploaded audio private and delete it when no longer needed.
+App-level login is intentionally postponed. Keep Vercel Deployment Protection enabled so only authorized workspace members can reach the upload and training APIs. Do not disable that protection until app-level authentication and access controls exist. Train only on recordings with explicit speaker permission.
 
 ## Upstream references
 
