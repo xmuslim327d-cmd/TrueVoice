@@ -170,8 +170,8 @@ export default function Home() {
 
               <section className="panel export-panel" id="models">
                 <div className="export-title"><div className="export-icon"><ArrowDownToLine size={17}/></div><div><h3>Model exports</h3><p>Files generated after successful training.</p></div></div>
-                <div className="export-file"><div className="export-file-icon">PTH</div><div><strong>Model checkpoint</strong><span>Inference-ready .pth</span></div><span className="pending-label">PENDING</span></div>
-                <div className="export-file"><div className="export-file-icon index">IDX</div><div><strong>Feature index</strong><span>Retrieval .index</span></div><span className="pending-label">PENDING</span></div>
+                <div className="export-file"><div className="export-file-icon">ZIP</div><div><strong>Complete model bundle</strong><span>model.pth · model.index · README.txt</span></div><span className="pending-label">PENDING</span></div>
+                <p className="export-note">One ZIP download will be prepared after a successful training job. The download connection is not implemented yet.</p>
               </section>
 
               <section className="privacy-card"><ShieldCheck size={18}/><div><strong>Consent-first training</strong><p>Only upload your own recordings or audio from speakers who have explicitly agreed to this use.</p></div></section>
