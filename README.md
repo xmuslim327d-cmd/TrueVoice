@@ -14,11 +14,11 @@ TrueVoice is a mobile-first, installable web app for preparing voice-model datas
 - 120 MB per-file selection limit and supported audio extensions: WAV, MP3, FLAC, M4A, OGG, and AAC.
 - Consent confirmation before any future training workflow.
 
-## Important: training is not implemented yet
+## Local engine foundation — RVC training is not implemented yet
 
-WebGPU detection is only a capability check. It does **not** mean that RVC training can run in a browser.
+A first WebGPU compute smoke test is available at `/engine-test`. It dispatches a WGSL compute shader, reads back the output, and verifies 256 values. This tests real GPU compute rather than adapter detection alone.
 
-The existing RVC training pipeline is based on Python/PyTorch and CUDA. It has not been ported to WebGPU or WebAssembly, and no mobile training job can be started from this version of TrueVoice. The Start training control remains disabled intentionally.
+Passing that test does **not** mean RVC training can run in a browser. The existing RVC training pipeline is based on Python/PyTorch and CUDA. It has not been ported to WebGPU or WebAssembly, and no mobile RVC training job can be started from this version of TrueVoice. The Start training control remains disabled intentionally.
 
 A real local training implementation needs a compatible model/runtime port, mobile memory and thermal testing, browser lifecycle handling, and end-to-end tests on representative iPhones and Android devices. Do not treat CPU thread count or browser memory hints as reliable performance benchmarks.
 
