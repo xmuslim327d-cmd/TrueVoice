@@ -31,6 +31,27 @@ The current RVC CLI documents these stages:
 
 The upstream CLI notes that `config.json` and `filelist.txt` are required before model training. Do not mark a job complete until both the inference-ready checkpoint and index have been verified and uploaded to persistent object storage.
 
+## ZIP model export
+
+After RVC training and index generation have both succeeded, package the two verified files into one archive:
+
+```bash
+python worker/package_model.py \
+  --checkpoint /path/to/trained-model.pth \
+  --index /path/to/trained-model.index \
+  --model-name "My Voice Model" \
+  --output-dir /tmp/truevoice-exports
+```
+
+The script creates one ZIP containing exactly:
+- `model.pth`
+- `model.index`
+- `README.txt`
+
+It rejects missing, empty, or symlink inputs and writes the archive atomically. Unit tests are in `worker/test_package_model.py` and can be run with `python -m unittest discover -s worker -p 'test_*.py'`.
+
+**Important delivery limitation:** a ZIP created on the worker's temporary disk disappears when that worker is removed. RunPod Serverless job results are retained for a limited period and the standard job API has payload limits; large binary artifacts should not be returned as base64 JSON. A real download flow still needs a transfer destination that can serve the ZIP (for example, an approved object-storage target or a suitable RunPod storage option) and a short-lived download URL. Until that is implemented, this is packaging support only—not an end-to-end downloadable export.
+
 ## Security and reliability
 
 - Never expose RunPod or object-storage credentials to the browser.
