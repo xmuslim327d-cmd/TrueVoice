@@ -224,7 +224,16 @@ export default function Home() {
                 <div className="button-hint">{!ready ? "Connect the GPU worker to start" : !uploadsReady ? "Wait for all uploads to finish" : !consentAccepted ? "Confirm speaker permission first" : job && !terminalJob ? "A training job is already running" : "Ready to submit a training job"}</div>
               </section>
 
-              {job && <section className="panel export-panel" id="jobs">\n                <div className="export-title"><div className="export-icon"><Activity size={17}/></div><div><h3>Training job</h3><p>{job.stage || job.status}</p></div><span className="pending-label">{job.status}</span></div>\n                <div className="summary-line"><span>Progress</span><strong>{job.progress || 0}%</strong></div>\n                <div className="gpu-meter"><span style={{width: `${job.progress || 0}%`}}/></div>\n                {job.error && <p className="export-note">{job.error}</p>}\n                {job.downloadReady && <a className="start-button" href={`/api/models/download/${job.jobId}`}> <ArrowDownToLine size={17}/> Download model ZIP <ArrowUpRight size={16}/></a>}\n                {terminalJob && job.status !== "COMPLETED" && <button className="text-button" onClick={() => setJob(null)}>Dismiss job</button>}\n              </section>}\n\n              <section className="panel export-panel" id="models">
+              {job && <section className="panel export-panel" id="jobs">
+                <div className="export-title"><div className="export-icon"><Activity size={17}/></div><div><h3>Training job</h3><p>{job.stage || job.status}</p></div><span className="pending-label">{job.status}</span></div>
+                <div className="summary-line"><span>Progress</span><strong>{job.progress || 0}%</strong></div>
+                <div className="gpu-meter"><span style={{width: `${job.progress || 0}%`}}/></div>
+                {job.error && <p className="export-note">{job.error}</p>}
+                {job.downloadReady && <a className="start-button" href={`/api/models/download/${job.jobId}`}> <ArrowDownToLine size={17}/> Download model ZIP <ArrowUpRight size={16}/></a>}
+                {terminalJob && job.status !== "COMPLETED" && <button className="text-button" onClick={() => setJob(null)}>Dismiss job</button>}
+              </section>}
+
+              <section className="panel export-panel" id="models">
                 <div className="export-title"><div className="export-icon"><ArrowDownToLine size={17}/></div><div><h3>Model exports</h3><p>Files generated after successful training.</p></div></div>
                 <div className="export-file"><div className="export-file-icon">ZIP</div><div><strong>Complete model bundle</strong><span>model.pth · model.index · README.txt</span></div><span className="pending-label">PENDING</span></div>
                 <p className="export-note">The completed training job provides one private ZIP download containing the checkpoint, retrieval index and README.</p>
