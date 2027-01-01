@@ -11,7 +11,7 @@ import {
 
 type AudioFile = { id: string; file: File; pathname?: string; status: "uploading" | "uploaded" | "failed" };
 const MAX_FILE_BYTES = 120 * 1000 * 1000;
-type Health = { gpuConfigured: boolean; storageConfigured: boolean; trainingReady: boolean };
+type Health = { gpuConfigured: boolean; storageConfigured: boolean; trainingReady: boolean; workerOnline?: boolean; gpuName?: string | null };
 type TrainingJob = { jobId: string; status: string; stage: string; progress: number; error?: string | null; downloadReady?: boolean };
 
 const formatBytes = (bytes: number) => {
@@ -128,7 +128,7 @@ export default function Home() {
           <div className="gpu-card">
             <div className="gpu-card-top"><span className="status-pulse"/><span>COMPUTE STATUS</span></div>
             <strong>{ready ? "GPU connected" : "GPU not connected"}</strong>
-            <p>{ready ? "Worker and storage are configured." : "On-demand worker setup is pending."}</p>
+            <p>{ready ? (health?.gpuName || "CUDA GPU") + " connected with private storage." : "Configure the authenticated GPU worker to enable training."}</p>
             <div className="gpu-meter"><span style={{width: ready ? "100%" : "8%"}}/></div>
             <div className="gpu-card-foot"><span>ON-DEMAND</span><span>{ready ? "READY" : "OFFLINE"}</span></div>
           </div>
@@ -158,7 +158,7 @@ export default function Home() {
 
           <div className="notice-bar">
             <Info size={17}/>
-            <div><strong>{ready ? "Training backend connected" : "GPU worker setup required"}</strong><span>{ready ? "Your dataset can be sent to the on-demand RVC training worker." : "Private uploads are ready. Connect the RunPod API key and endpoint to enable GPU training."}</span></div>
+            <div><strong>{ready ? "Training backend connected" : "GPU worker setup required"}</strong><span>{ready ? "Your dataset can be sent to the connected CUDA worker." : "Private uploads are ready. Configure the GPU worker URL and shared token to enable training."}</span></div>
             <span className="notice-tag">{ready ? "READY" : "SETUP REQUIRED"}</span>
           </div>
 
