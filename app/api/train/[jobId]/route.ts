@@ -27,7 +27,21 @@ export async function GET(_request: Request, context: { params: Promise<{ jobId:
       signal: AbortSignal.timeout(10000),
     });
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) return NextResponse.json({ error: data.detail || "Could not read GPU worker job status." }, { status: response.status });
+    if (!response.ok) {
+      if (response.status === 404) {
+        job.status = "FAILED";
+        job.stage = "Worker job unavailable";
+        job.error = "The worker no longer has this job in memory. It may have restarted during training.";
+        job.updatedAt = new Date().toISOString();
+        await saveJob(job);
+        return NextResponse.json({
+          jobId: job.id, modelName: job.modelName, status: job.status,
+          stage: job.stage, progress: job.progress, error: job.error,
+          downloadReady: false,
+        });
+      }
+      return NextResponse.json({ error: data.detail || "Could not read GPU worker job status." }, { status: response.status });
+    }
 
     job.status = String(data.status || job.status);
     job.stage = String(data.stage || job.stage);
