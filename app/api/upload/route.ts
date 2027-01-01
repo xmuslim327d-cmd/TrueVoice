@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_FILE_BYTES = 120 * 1024 * 1024;
+const MAX_FILE_BYTES = 120 * 1000 * 1000;
 const ALLOWED_EXTENSIONS = new Set(["wav", "mp3", "flac", "m4a", "ogg", "aac"]);
 
 function isAllowedDatasetPath(pathname: string) {
