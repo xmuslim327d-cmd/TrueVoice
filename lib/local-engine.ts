@@ -89,8 +89,8 @@ export async function runWebGpuSmokeTest(): Promise<LocalGpuCheck> {
     const readback = device.createBuffer({ size: byteLength, usage: COPY_DST | MAP_READ });
     buffers.push(inputA, inputB, output, readback);
 
-    device.queue.writeBuffer(inputA, 0, left.buffer);
-    device.queue.writeBuffer(inputB, 0, right.buffer);
+    device.queue.writeBuffer(inputA, 0, left.buffer as ArrayBuffer);
+    device.queue.writeBuffer(inputB, 0, right.buffer as ArrayBuffer);
 
     const shader = device.createShaderModule({
       code: `
