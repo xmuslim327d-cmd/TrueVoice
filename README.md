@@ -62,3 +62,14 @@ The Studio dataset list now includes **Prepare WAV** for each selected recording
 - Keeps the generated WAV in a temporary browser object URL until it is downloaded or the file is removed.
 
 This is dataset format preparation only. It does not denoise, separate speakers, detect/remove silence, extract HuBERT or F0 features, build an RVC index, or train a model. The browser's audio decoder and memory limits vary by device. Use only recordings with explicit speaker permission.
+
+
+## Local audio signal analysis — first pass
+
+After preparing a WAV, TrueVoice reports basic signal statistics from the resampled mono audio:
+
+- Peak amplitude and RMS level.
+- Percentage of samples at or below approximately -50 dBFS (near-silent sample ratio).
+- Percentage of samples at or above 99.9% full scale (clipped sample ratio).
+
+These are sample-level diagnostics only. They do not identify speech, speakers, words, or voice activity, and they cannot determine whether a dataset is suitable for training by themselves. Thresholds are descriptive rather than automatic pass/fail judgments. All analysis remains in the browser; no audio is uploaded.
