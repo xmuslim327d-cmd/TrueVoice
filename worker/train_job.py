@@ -225,6 +225,10 @@ def execute(job: dict) -> dict:
     finally:
         shutil.rmtree(upload_dir, ignore_errors=True)
         shutil.rmtree(exp_dir, ignore_errors=True)
+        (ROOT / "assets" / "weights" / f"{exp}.pth").unlink(missing_ok=True)
+        for index_file in (ROOT / "assets" / "indices").glob(f"*{exp}*.index"):
+            index_file.unlink(missing_ok=True)
+        shutil.rmtree(archive_dir, ignore_errors=True)
 
 
 def train(job: dict) -> dict:
