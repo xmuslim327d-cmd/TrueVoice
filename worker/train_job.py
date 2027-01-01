@@ -164,7 +164,7 @@ def execute(job: dict) -> dict:
         run_stage(job, "Training voice model", 50, [
             sys.executable, "-m", "train.train",
             "-e", exp, "-sr", sample_rate, "-bs", str(batch_size),
-            "-te", str(epochs), "-se", str(max(1, min(epochs, 10))),
+            "-te", str(epochs), "-se", str(epochs),
             "-l", "1", "-c", "0", "-sw", "1", "-v", version,
             "-g", "0", "-pg", str(generator), "-pd", str(discriminator),
         ])
