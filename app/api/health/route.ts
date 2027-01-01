@@ -12,7 +12,7 @@ export async function GET() {
   let gpuAvailable = false;
   let gpuName: string | null = null;
 
-  if (workerConfigured) {
+  if (workerUrl && workerToken) {
     try {
       const response = await fetch(workerUrl + "/health", {
         headers: { Authorization: "Bearer " + workerToken },
