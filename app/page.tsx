@@ -198,7 +198,7 @@ export default function Home() {
                     <strong>{item.file.name}</strong><span>{item.processError || item.processInfo}</span>
                   </div>)}
                 </div>}
-                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 5 minutes per file. This does not perform noise removal, voice separation, or RVC feature extraction.</span></div>
+                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 3 minutes per file. This does not perform noise removal, voice separation, or RVC feature extraction.</span></div>
               </section>
 
               <section className="panel settings-panel">
