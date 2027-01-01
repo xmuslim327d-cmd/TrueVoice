@@ -39,7 +39,7 @@ export default function Home() {
   const totalBytes = useMemo(() => files.reduce((sum, item) => sum + item.file.size, 0), [files]);
   const addFiles = (incoming: FileList | File[]) => {
     const selected = Array.from(incoming);
-    const supported = selected.filter(file => /\\.(wav|mp3|flac|m4a|ogg|aac)$/i.test(file.name));
+    const supported = selected.filter(file => /\.(wav|mp3|flac|m4a|ogg|aac)$/i.test(file.name));
     const tooLarge = supported.filter(file => file.size > MAX_FILE_BYTES);
     const accepted = supported.filter(file => file.size <= MAX_FILE_BYTES);
     const unsupported = selected.length - supported.length;
