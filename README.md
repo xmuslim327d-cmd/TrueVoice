@@ -73,3 +73,10 @@ After preparing a WAV, TrueVoice reports basic signal statistics from the resamp
 - Percentage of samples at or above 99.9% full scale (clipped sample ratio).
 
 These are sample-level diagnostics only. They do not identify speech, speakers, words, or voice activity, and they cannot determine whether a dataset is suitable for training by themselves. Thresholds are descriptive rather than automatic pass/fail judgments. All analysis remains in the browser; no audio is uploaded.
+
+
+## Local voice activity detection (VAD) — first pass
+
+After preparing a mono WAV, **Analyze speech** runs locally in the browser. The current implementation is a lightweight energy-based detector using short audio frames, an adaptive noise-floor estimate, brief-gap bridging, and segment padding. It reports estimated speech time, low-activity time, speech percentage, segment count, and the detection threshold.
+
+This is not a neural VAD model or speech recognition. Music, noise, and quiet speech can affect its estimates, so review the recording rather than treating the percentages as a pass/fail score. It does not edit, trim, or upload the source audio. VAD is dataset analysis only; RVC feature extraction and training are still not implemented.
