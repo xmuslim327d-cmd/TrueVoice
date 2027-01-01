@@ -9,7 +9,7 @@ import {
   Settings2, ShieldCheck, Sparkles, UploadCloud, X, Zap
 } from "lucide-react";
 
-type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedBlob?: Blob; processedName?: string; processInfo?: string; analysisInfo?: string; vadInfo?: string; vadError?: string; vadProcessing?: boolean; processError?: string };
+type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedBlob?: Blob; processedName?: string; processInfo?: string; analysisInfo?: string; audioStats?: { durationSeconds: number; peak: number; rms: number; nearSilencePercent: number; clippedPercent: number }; vadInfo?: string; vadResult?: { speechSeconds: number; speechPercent: number; segmentCount: number }; vadError?: string; vadProcessing?: boolean; validationInfo?: string; validationStatus?: "review" | "no-major-flags"; processError?: string };
 const MAX_FILE_BYTES = 120 * 1000 * 1000;
 type DeviceCompute = { checked: boolean; secureContext: boolean; mobile: boolean; webGpuAvailable: boolean; deviceMemory?: number; hardwareConcurrency?: number };
 
@@ -86,7 +86,7 @@ export default function Home() {
       setFiles(current => current.map(file => {
         if (file.id !== item.id) return file;
         if (file.processedUrl) URL.revokeObjectURL(file.processedUrl);
-        return { ...file, processing: false, processedUrl, processedBlob: result.blob, processedName, vadInfo: undefined, vadError: undefined, processInfo: result.sourceChannels + " ch · " + Math.round(result.sourceSampleRate / 1000) + " kHz → mono · " + Math.round(result.targetSampleRate / 1000) + " kHz · " + Math.floor(result.durationSeconds) + " sec", analysisInfo: "Peak " + (result.peak * 100).toFixed(1) + "% · RMS " + (result.rms * 100).toFixed(1) + "% · Near-silent samples " + result.nearSilencePercent.toFixed(1) + "% · Clipped samples " + result.clippedPercent.toFixed(3) + "%" };
+        return { ...file, processing: false, processedUrl, processedBlob: result.blob, processedName, audioStats: { durationSeconds: result.durationSeconds, peak: result.peak, rms: result.rms, nearSilencePercent: result.nearSilencePercent, clippedPercent: result.clippedPercent }, vadInfo: undefined, vadResult: undefined, vadError: undefined, validationInfo: undefined, validationStatus: undefined, processInfo: result.sourceChannels + " ch · " + Math.round(result.sourceSampleRate / 1000) + " kHz → mono · " + Math.round(result.targetSampleRate / 1000) + " kHz · " + Math.floor(result.durationSeconds) + " sec", analysisInfo: "Peak " + (result.peak * 100).toFixed(1) + "% · RMS " + (result.rms * 100).toFixed(1) + "% · Near-silent samples " + result.nearSilencePercent.toFixed(1) + "% · Clipped samples " + result.clippedPercent.toFixed(3) + "%" };
       }));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Audio preprocessing failed.";
@@ -101,11 +101,34 @@ export default function Home() {
       const result = await analyzeVoiceActivity(item.processedBlob);
       const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, "0")}`;
       const vadInfo = `Speech ${formatTime(result.speechSeconds)} (${result.speechPercent.toFixed(1)}%) · Low-activity ${formatTime(result.silenceSeconds)} · ${result.segmentCount} segment(s) · threshold ${result.thresholdDbfs.toFixed(1)} dBFS`;
-      setFiles(current => current.map(file => file.id === item.id ? { ...file, vadProcessing: false, vadInfo } : file));
+      setFiles(current => current.map(file => file.id === item.id ? { ...file, vadProcessing: false, vadInfo, vadResult: { speechSeconds: result.speechSeconds, speechPercent: result.speechPercent, segmentCount: result.segmentCount }, validationInfo: undefined, validationStatus: undefined } : file));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Voice activity analysis failed.";
       setFiles(current => current.map(file => file.id === item.id ? { ...file, vadProcessing: false, vadError: message } : file));
     }
+  };
+
+  const validateDataset = () => {
+    const candidates = files.filter(item => item.audioStats && item.vadResult);
+    if (!candidates.length) {
+      setNotice("Prepare WAV and run Analyze speech for at least one recording before dataset validation.");
+      return;
+    }
+    setFiles(current => current.map(item => {
+      if (!item.audioStats || !item.vadResult) return item;
+      const stats = item.audioStats;
+      const vad = item.vadResult;
+      const findings: string[] = [];
+      if (stats.durationSeconds < 10) findings.push("Short clip: under 10 seconds; review whether it adds enough useful variation.");
+      if (stats.peak < 0.03) findings.push("Very low peak level; check recording volume and playback.");
+      if (stats.nearSilencePercent > 35) findings.push("More than 35% of samples are near-silent; inspect long pauses.");
+      if (stats.clippedPercent > 0.1) findings.push("Clipping detected above 0.1%; inspect the original recording.");
+      if (vad.segmentCount === 0 || vad.speechPercent < 20) findings.push("Little speech activity detected; verify manually because energy-based VAD can miss quiet speech.");
+      if (vad.speechPercent > 98) findings.push("Almost continuous activity detected; check for background noise or music.");
+      const validationInfo = findings.length ? findings.join(" ") : "No major issues detected by these basic checks. Listen to the recording before using it.";
+      return { ...item, validationInfo, validationStatus: findings.length ? "review" as const : "no-major-flags" as const };
+    }));
+    setNotice("Dataset checks completed. Review each recording; this is not a guarantee of RVC training quality.");
   };
 
   const removeFile = (id: string) => setFiles(current => {
@@ -211,14 +234,16 @@ export default function Home() {
                     </div>
                   </div>)}
                 </div>}
-                {files.some(item => item.processInfo || item.processError || item.vadInfo || item.vadError) && <div className="preprocess-results">
-                  {files.filter(item => item.processInfo || item.processError || item.vadInfo || item.vadError).map(item => <div key={item.id} className={item.processError || item.vadError ? "preprocess-error" : "preprocess-info"}>
+                {files.some(item => item.processInfo || item.processError || item.vadInfo || item.vadError || item.validationInfo) && <div className="preprocess-results">
+                  {files.filter(item => item.processInfo || item.processError || item.vadInfo || item.vadError || item.validationInfo).map(item => <div key={item.id} className={item.processError || item.vadError ? "preprocess-error" : "preprocess-info"}>
                     <strong>{item.file.name}</strong><span>{item.processError || item.processInfo}</span>
                     {item.analysisInfo && <small>{item.analysisInfo}</small>}
                     {item.vadInfo && <small className="vad-result">{item.vadInfo}</small>}
                     {item.vadError && <small>{item.vadError}</small>}
+                    {item.validationInfo && <small className={item.validationStatus === "review" ? "validation-review" : "validation-ok"}>Dataset check: {item.validationInfo}</small>}
                   </div>)}
                 </div>}
+                {files.some(item => item.audioStats && item.vadResult) && <div className="dataset-validation-action"><button className="preprocess-button" onClick={validateDataset}>Validate dataset</button><small>Checks duration, signal level, near-silence, clipping and estimated speech activity.</small></div>}
                 <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 3 minutes per file. Signal checks report peak, RMS, near-silent samples, and clipping. Use Analyze speech for a lightweight energy-based estimate of speech regions; it is not a neural speech recognizer and may mistake music or background noise for speech. No audio is uploaded, and the original recording is never modified.</span></div>
               </section>
 
