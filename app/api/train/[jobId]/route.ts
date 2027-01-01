@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { get } from "@vercel/blob";
 import { saveJob, loadJob } from "@/lib/jobs";
 
 export const runtime = "nodejs";
@@ -21,7 +22,17 @@ export async function GET(_request: Request, context: { params: Promise<{ jobId:
     const data = await response.json().catch(() => ({}));
     if (!response.ok) return NextResponse.json({ error: data.error || "Could not read RunPod job status." }, { status: response.status });
 
+    let workerProgress: { stage?: string; progress?: number; message?: string } | null = null;
+    try {
+      const progressBlob = await get(job.progressPathname, { access: "private", useCache: false });
+      if (progressBlob?.statusCode === 200) workerProgress = JSON.parse(await new Response(progressBlob.stream).text());
+    } catch { /* Progress is best-effort; RunPod status remains authoritative. */ }
+
     job.status = String(data.status || job.status);
+    if (workerProgress && job.status === "IN_PROGRESS") {
+      job.stage = String(workerProgress.stage || job.stage);
+      job.progress = Math.max(0, Math.min(99, Number(workerProgress.progress || job.progress)));
+    }
     job.updatedAt = new Date().toISOString();
     if (job.status === "IN_QUEUE") {
       job.stage = "Waiting for an available GPU";
