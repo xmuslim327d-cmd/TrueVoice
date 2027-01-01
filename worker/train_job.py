@@ -21,8 +21,23 @@ MAX_FILE_BYTES = 120 * 1000 * 1000
 ALLOWED = {".wav", ".mp3", ".flac", ".m4a", ".ogg", ".aac"}
 
 
-def run_stage(stage: str, progress: int, command: list[str]) -> None:
-    print(f"TRUEVOICE_PROGRESS={progress} STAGE={stage}", flush=True)
+def report(job: dict, stage: str, progress: int, message: str = "") -> None:
+    print(f"TRUEVOICE_PROGRESS={progress} STAGE={stage} {message}", flush=True)
+    url = job.get("progressUploadUrl")
+    if url:
+        try:
+            requests.put(
+                url,
+                json={"stage": stage, "progress": progress, "message": message[:300]},
+                headers={"Content-Type": "application/json"},
+                timeout=15,
+            ).raise_for_status()
+        except Exception as error:
+            print(f"Progress update failed: {error}", flush=True)
+
+
+def run_stage(job: dict, stage: str, progress: int, command: list[str]) -> None:
+    report(job, stage, progress, "started")
     process = subprocess.Popen(
         command, cwd=str(ROOT), stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT, text=True, bufsize=1,
