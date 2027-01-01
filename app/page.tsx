@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { preprocessAudioFile } from "@/lib/audio-preprocess";
 import { analyzeVoiceActivity } from "@/lib/voice-activity";
+import { extractPitchTrack, pitchTrackToCsv, type PitchTrackResult } from "@/lib/pitch-extraction";
 import {
   Activity, AudioLines, ArrowDownToLine, ArrowUpRight, ChevronDown,
   CircleHelp, Cpu, FileAudio, FolderOpen, Gauge, Info, Layers3, Mic2,
   Settings2, ShieldCheck, Sparkles, UploadCloud, X, Zap
 } from "lucide-react";
 
-type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedBlob?: Blob; processedName?: string; processInfo?: string; analysisInfo?: string; audioStats?: { durationSeconds: number; peak: number; rms: number; nearSilencePercent: number; clippedPercent: number }; vadInfo?: string; vadResult?: { speechSeconds: number; speechPercent: number; segmentCount: number }; vadError?: string; vadProcessing?: boolean; validationInfo?: string; validationStatus?: "review" | "no-major-flags"; processError?: string };
+type AudioFile = { id: string; file: File; processing?: boolean; processedUrl?: string; processedBlob?: Blob; processedName?: string; processInfo?: string; analysisInfo?: string; audioStats?: { durationSeconds: number; peak: number; rms: number; nearSilencePercent: number; clippedPercent: number }; vadInfo?: string; vadResult?: { speechSeconds: number; speechPercent: number; segmentCount: number }; vadError?: string; vadProcessing?: boolean; validationInfo?: string; validationStatus?: "review" | "no-major-flags"; pitchProcessing?: boolean; pitchInfo?: string; pitchError?: string; pitchCsvUrl?: string; processError?: string };
 const MAX_FILE_BYTES = 120 * 1000 * 1000;
 type DeviceCompute = { checked: boolean; secureContext: boolean; mobile: boolean; webGpuAvailable: boolean; deviceMemory?: number; hardwareConcurrency?: number };
 
@@ -108,6 +109,26 @@ export default function Home() {
     }
   };
 
+  const extractPitch = async (item: AudioFile) => {
+    if (!item.processedBlob) return;
+    setFiles(current => current.map(file => file.id === item.id ? { ...file, pitchProcessing: true, pitchError: undefined } : file));
+    try {
+      const result: PitchTrackResult = await extractPitchTrack(item.processedBlob);
+      const csv = new Blob([pitchTrackToCsv(result)], { type: "text/csv;charset=utf-8" });
+      const pitchCsvUrl = URL.createObjectURL(csv);
+      const pitchInfo = result.medianHz === null
+        ? "No reliable voiced pitch frames detected. Try a clearer speech recording."
+        : "Median estimated pitch " + result.medianHz.toFixed(1) + " Hz · voiced frames " + result.voicedPercent.toFixed(1) + "% · " + result.voicedFrames + "/" + result.totalFrames + " frames";
+      setFiles(current => current.map(file => {
+        if (file.id !== item.id) return file;
+        if (file.pitchCsvUrl) URL.revokeObjectURL(file.pitchCsvUrl);
+        return { ...file, pitchProcessing: false, pitchInfo, pitchCsvUrl };
+      }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Pitch analysis failed.";
+      setFiles(current => current.map(file => file.id === item.id ? { ...file, pitchProcessing: false, pitchError: message } : file));
+    }
+  };
   const validateDataset = () => {
     const candidates = files.filter(item => item.audioStats && item.vadResult);
     if (!candidates.length) {
@@ -134,6 +155,7 @@ export default function Home() {
   const removeFile = (id: string) => setFiles(current => {
     const target = current.find(item => item.id === id);
     if (target?.processedUrl) URL.revokeObjectURL(target.processedUrl);
+    if (target?.pitchCsvUrl) URL.revokeObjectURL(target.pitchCsvUrl);
     return current.filter(item => item.id !== id);
   });
 
@@ -224,6 +246,8 @@ export default function Home() {
                         <>
                           <a className="preprocess-button download-ready" href={item.processedUrl} download={item.processedName}>Download WAV</a>
                           <button className="preprocess-button" disabled={item.vadProcessing} onClick={() => void analyzeFile(item)}>{item.vadProcessing ? "Analyzing…" : item.vadInfo ? "Re-analyze" : "Analyze speech"}</button>
+                          <button className="preprocess-button" disabled={item.pitchProcessing} onClick={() => void extractPitch(item)}>{item.pitchProcessing ? "Extracting…" : item.pitchInfo ? "Re-extract pitch" : "Extract pitch"}</button>
+                          {item.pitchCsvUrl && <a className="preprocess-button download-ready" href={item.pitchCsvUrl} download={item.file.name.replace(/\.[^.]+$/, "") + ".pitch.csv"}>Download pitch CSV</a>}
                         </>
                       ) : (
                         <button className="preprocess-button" disabled={item.processing} onClick={() => void prepareFile(item)}>
@@ -234,17 +258,19 @@ export default function Home() {
                     </div>
                   </div>)}
                 </div>}
-                {files.some(item => item.processInfo || item.processError || item.vadInfo || item.vadError || item.validationInfo) && <div className="preprocess-results">
-                  {files.filter(item => item.processInfo || item.processError || item.vadInfo || item.vadError || item.validationInfo).map(item => <div key={item.id} className={item.processError || item.vadError ? "preprocess-error" : "preprocess-info"}>
+                {files.some(item => item.processInfo || item.processError || item.vadInfo || item.vadError || item.validationInfo || item.pitchInfo || item.pitchError) && <div className="preprocess-results">
+                  {files.filter(item => item.processInfo || item.processError || item.vadInfo || item.vadError || item.validationInfo).map(item => <div key={item.id} className={item.processError || item.vadError || item.pitchError ? "preprocess-error" : "preprocess-info"}>
                     <strong>{item.file.name}</strong><span>{item.processError || item.processInfo}</span>
                     {item.analysisInfo && <small>{item.analysisInfo}</small>}
                     {item.vadInfo && <small className="vad-result">{item.vadInfo}</small>}
                     {item.vadError && <small>{item.vadError}</small>}
+                    {item.pitchInfo && <small className="vad-result">Pitch track: {item.pitchInfo}</small>}
+                    {item.pitchError && <small>{item.pitchError}</small>}
                     {item.validationInfo && <small className={item.validationStatus === "review" ? "validation-review" : "validation-ok"}>Dataset check: {item.validationInfo}</small>}
                   </div>)}
                 </div>}
                 {files.some(item => item.audioStats && item.vadResult) && <div className="dataset-validation-action"><button className="preprocess-button" onClick={validateDataset}>Validate dataset</button><small>Checks duration, signal level, near-silence, clipping and estimated speech activity.</small></div>}
-                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 3 minutes per file. Signal checks report peak, RMS, near-silent samples, and clipping. Use Analyze speech for a lightweight energy-based estimate of speech regions; it is not a neural speech recognizer and may mistake music or background noise for speech. No audio is uploaded, and the original recording is never modified.</span></div>
+                <div className="dataset-tip"><Info size={14}/><span>Prepare WAV converts each file locally to mono 16-bit PCM at the selected sample rate. Mobile safety limit: 3 minutes per file. Signal checks report peak, RMS, near-silent samples, and clipping. Use Analyze speech for a lightweight energy-based estimate of speech regions. Extract pitch creates an exploratory CSV pitch track locally; it is not RVC-compatible HuBERT or production F0 extraction. No audio is uploaded, and the original recording is never modified.</span></div>
               </section>
 
               <section className="panel settings-panel">
