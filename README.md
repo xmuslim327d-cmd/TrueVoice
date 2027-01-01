@@ -1,59 +1,50 @@
 # TrueVoice
 
-TrueVoice is a private-workspace voice-model training web app for the owner and invited friends. Version 0.1 starts with a Next.js studio interface and a separate on-demand GPU architecture.
+TrueVoice is a mobile-first, installable web app for preparing voice-model datasets and checking on-device compute capabilities.
 
-> **Consent rule:** Train only on your own voice or recordings whose speaker has explicitly agreed to this use. Do not use models to impersonate someone or mislead listeners.
+> **Consent rule:** Use only your own recordings or recordings whose speaker has explicitly agreed to this use. Do not use models to impersonate someone or mislead listeners.
 
-## Current status
+## Current implementation
 
-**End-to-end application and worker code committed. External GPU endpoint setup and a real training test are still required.**
+- Responsive Next.js studio for iPhone, Android, and desktop browsers.
+- PWA manifest, app icon, standalone display mode, and a minimal offline navigation fallback.
+- Browser-side WebGPU capability detection using `navigator.gpu.requestAdapter()`.
+- Device diagnostics for secure-context status, mobile/desktop classification, CPU thread hint, and memory hint when the browser exposes them.
+- Audio file selection remains in browser memory. The current interface does not upload selected audio to cloud storage.
+- 120 MB per-file selection limit and supported audio extensions: WAV, MP3, FLAC, M4A, OGG, and AAC.
+- Consent confirmation before any future training workflow.
 
-Implemented:
-- Mobile-responsive Next.js studio dashboard.
-- Private direct-to-Blob audio uploads for WAV, MP3, FLAC, M4A, OGG, and AAC, with a hard 120 MB (120,000,000 bytes) per-file limit and multipart transfer.
-- Model name, sample-rate, version, epoch, and batch-size controls.
-- Training job submission, RunPod status polling, live worker-stage progress, and private ZIP download route.
-- A CUDA RVC Serverless worker that preprocesses audio, extracts pitch and HuBERT features, trains the model, builds the retrieval index, packages the model, and uploads the ZIP.
-- Health endpoint that reports whether GPU and object storage credentials are configured.
-- GitHub Actions workflow to build and publish the GPU worker container to GHCR.
+## Important: training is not implemented yet
 
-Not completed or not verified yet:
-- The GitHub Actions image build must finish successfully and publish the worker container.
-- A RunPod Serverless endpoint must be created with that image, then its API key and endpoint ID added to Vercel.
-- A real GPU job must run successfully before the RVC output is considered verified.
-- App-level accounts are postponed; keep Vercel Deployment Protection enabled until authentication is added.
+WebGPU detection is only a capability check. It does **not** mean that RVC training can run in a browser.
 
-## Architecture
+The existing RVC training pipeline is based on Python/PyTorch and CUDA. It has not been ported to WebGPU or WebAssembly, and no mobile training job can be started from this version of TrueVoice. The Start training control remains disabled intentionally.
 
-- **Frontend:** Next.js, hosted on Vercel.
-- **GPU compute:** Separate worker process; no compute provider is currently connected.
-- **Storage:** Private Vercel Blob for datasets, job state, progress, and downloadable ZIP exports. Dataset uploads expire after one day.
-- **Training engine:** Upstream RVC CLI, initially.
-- **Authentication:** intentionally postponed until after the first working training flow.
+A real local training implementation needs a compatible model/runtime port, mobile memory and thermal testing, browser lifecycle handling, and end-to-end tests on representative iPhones and Android devices. Do not treat CPU thread count or browser memory hints as reliable performance benchmarks.
 
-Vercel should host the web interface and lightweight API routes only. Model training must run on the separate GPU worker.
+## Device support notes
+
+- iPhone/iPad: WebGPU is available in Safari on iOS/iPadOS 26 and later, subject to device and browser limitations.
+- Android: WebGPU availability depends on the Android version, Chrome version, GPU, drivers, and browser allow-list. The app detects the actual adapter rather than assuming support from the OS version.
+- The app must be served over HTTPS for WebGPU and service-worker functionality in normal deployments.
+- If WebGPU is unavailable, the workspace and file selection still load, but local GPU training is not available.
+
+## PWA installation
+
+- **iPhone:** Open the site in Safari, tap Share, then choose **Add to Home Screen**.
+- **Android:** Open the site in Chrome and use **Install app** or **Add to Home screen** when offered.
+
+The service worker currently provides an offline navigation fallback only. It does not cache datasets, model weights, or training assets.
 
 ## Local development
 
 ```bash
 npm install
-cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. For realistic WebGPU and service-worker testing, use an HTTPS deployment; localhost is treated as a secure context by modern browsers.
 
-## Environment variables
+## Privacy and safety
 
-See `.env.example`. Do not commit real API keys or storage credentials. Do not configure a compute service unless its terms permit the account operator to use it.
-
-## Privacy warning
-
-App-level login is intentionally postponed. Keep Vercel Deployment Protection enabled so only authorized workspace members can reach the upload and training APIs. Do not disable that protection until app-level authentication and access controls exist. Train only on recordings with explicit speaker permission.
-
-## Upstream references
-
-- [RVC project](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI)
-- [RVC CLI training guide](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/main/docs/en/cli.md)
-- [RunPod Serverless overview](https://docs.runpod.io/serverless/overview)
-- [RunPod storage overview](https://docs.runpod.io/storage/overview)
+Selected audio is held in the page's in-memory state and is not uploaded by this UI. Refreshing or closing the tab clears the selected file list. Keep speaker consent explicit and do not use generated models to deceive listeners.
