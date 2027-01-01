@@ -37,7 +37,7 @@ export async function POST(request: Request) {
 
     const datasetUrls: { url: string; name: string }[] = [];
     for (const pathname of datasets as string[]) {
-      const metadata = await head(pathname, { access: "private" });
+      const metadata = await head(pathname);
       if (metadata.size > MAX_FILE_BYTES) return NextResponse.json({ error: "A dataset file exceeds the 120 MB limit." }, { status: 413 });
       const token = await issueSignedToken({ pathname, operations: ["get"], validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 });
       const signed = await presignUrl(token, { operation: "get", pathname, access: "private", validUntil: Date.now() + 7 * 24 * 60 * 60 * 1000 });
