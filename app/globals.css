@@ -22,3 +22,5 @@
 .preprocess-results .preprocess-error{border-color:#59363b;background:#201316}
 .preprocess-results .preprocess-error strong,.preprocess-results .preprocess-error span{color:#e6a3a8}
 @media(max-width:480px){.file-actions{gap:3px}.preprocess-button{padding:0 6px;font-size:8px}.file-meta strong{max-width:130px}}
+
+.preprocess-results small{font-size:9px;color:#8fc8d0;line-height:1.5;overflow-wrap:anywhere}
