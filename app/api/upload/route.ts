@@ -36,7 +36,7 @@ export async function POST(request: Request) {
           maximumSizeInBytes: MAX_FILE_BYTES,
           addRandomSuffix: true,
           tokenPayload: JSON.stringify({ purpose: "truevoice-audio-dataset" }),
-          ttlDays: 1,
+          ttlDays: 7,
         };
       },
       onUploadCompleted: async ({ blob }) => {
