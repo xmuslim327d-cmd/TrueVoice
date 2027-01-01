@@ -121,7 +121,7 @@ export default function Home() {
         <div className="workspace-label">WORKSPACE</div>
         <nav className="side-nav">
           <a className="nav-item active" href="#studio"><Layers3 size={17}/> <span>Studio</span><span className="nav-dot"/></a>
-          <a className="nav-item" href="#jobs"><Activity size={17}/> <span>Training jobs</span><span className="soon">SOON</span></a>
+          <a className="nav-item" href="#jobs"><Activity size={17}/> <span>Training jobs</span></a>
           <a className="nav-item" href="#models"><FolderOpen size={17}/> <span>My models</span><span className="soon">SOON</span></a>
         </nav>
         <div className="sidebar-bottom">
@@ -201,8 +201,8 @@ export default function Home() {
                 <div className="form-grid">
                   <div><label className="field-label" htmlFor="epochs">TRAINING EPOCHS</label><select id="epochs" className="select-input" value={epochs} onChange={e => setEpochs(Number(e.target.value))}><option value={100}>100 epochs</option><option value={200}>200 epochs</option><option value={300}>300 epochs</option><option value={400}>400 epochs</option></select></div>
                   <div><label className="field-label" htmlFor="batch">BATCH SIZE</label><select id="batch" className="select-input" value={batchSize} onChange={e => setBatchSize(Number(e.target.value))}><option value={2}>2</option><option value={4}>4</option><option value={6}>6</option><option value={8}>8</option><option value={12}>12</option><option value={16}>16</option></select></div>
-                  <div><label className="field-label" htmlFor="sample-rate">SAMPLE RATE</label><select id="sample-rate" className="select-input" value={sampleRate} onChange={e => setSampleRate(e.target.value)}><option>40kHz</option><option>48kHz</option><option>32kHz</option></select></div>
-                  <div><label className="field-label" htmlFor="version">MODEL VERSION</label><select id="version" className="select-input" value={version} onChange={e => setVersion(e.target.value)}><option>v2</option><option>v1</option></select></div>
+                  <div><label className="field-label" htmlFor="sample-rate">SAMPLE RATE</label><select id="sample-rate" className="select-input" value={sampleRate} onChange={e => setSampleRate(e.target.value)}><option disabled={version === "v2"}>40kHz</option><option>48kHz</option><option>32kHz</option></select></div>
+                  <div><label className="field-label" htmlFor="version">MODEL VERSION</label><select id="version" className="select-input" value={version} onChange={e => { setVersion(e.target.value); if (e.target.value === "v2" && sampleRate === "40kHz") setSampleRate("48kHz"); }}><option>v2</option><option>v1</option></select></div>
                 </div>
                 <button className="advanced-toggle" onClick={() => setShowAdvanced(v => !v)}><Settings2 size={15}/> Advanced settings <ChevronDown size={15} className={showAdvanced ? "rotate" : ""}/></button>
                 {showAdvanced && <div className="advanced-box"><div><span>Pitch guidance</span><strong>Enabled by default</strong></div><div><span>Feature extraction</span><strong>HuBERT · CUDA</strong></div><div><span>Index generation</span><strong>After training</strong></div></div>}
